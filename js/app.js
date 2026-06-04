@@ -3,26 +3,33 @@
  *
  * ПРИНЦИП РАЗДЕЛЕНИЯ ОТВЕТСТВЕННОСТИ:
  *   • ВАНИЛЬНЫЙ JavaScript (ES6+) — вся смысловая логика:
- *       рендер карточек людей, модальные окна, overlay «Показать всех»,
- *       хронология, скролл-лок, доступность (фокус-трап, aria).
+ *       инициализация карты Leaflet, метки и попапы, рендер карточек людей,
+ *       модальные окна, overlay «Показать всех», хронология, доступность.
+ *   • Leaflet (CDN) — интерактивная карта с подложкой CARTO Voyager.
  *   • jQuery + Slick — ТОЛЬКО для карусели в секции «Люди войны».
- *   • Store (store.js) — единый источник данных людей (localStorage).
- *
- * КАРТА: реализована готовым виджетом Яндекс-Конструктора прямо в index.html
- * (метки заданы на стороне Яндекса). Поэтому в app.js НЕТ кода Яндекс JS API
- * (ymaps), меток, списка мест и модалки места — всё это удалено.
+ *   • Store (store.js) — единый источник данных (localStorage).
  *
  * Делегированные обработчики кликов добавляются ОДИН РАЗ в DOMContentLoaded,
- * а не внутри render-функций — это исключает дублирование слушателей при
- * повторных перерисовках (например, после изменений в админ-панели).
+ * а не внутри render-функций — это исключает дублирование слушателей.
  */
 (function () {
   'use strict';
 
   /* ===================================================================
+   * СОСТОЯНИЕ КАРТЫ
+   * ================================================================= */
+  var map = null;            // экземпляр L.Map
+  var placesLayer = null;    // L.layerGroup со всеми метками
+  var mapReady = false;
+
+  var CITY_CENTER = [64.539, 40.516]; // Архангельск
+  var CITY_ZOOM   = 13;
+
+  /* ===================================================================
    * ССЫЛКИ НА DOM-ЭЛЕМЕНТЫ
    * ================================================================= */
   var els = {
+    mapEl:          document.getElementById('map'),
     peopleCarousel: document.getElementById('people-carousel'),
     timelineList:   document.getElementById('timeline-list'),
     aboutTemplate:  document.getElementById('about-template'),
@@ -46,8 +53,8 @@
   }
 
   /**
-   * SVG-плейсхолдер (data-URI) — запасное фото, если файла нет в /assets.
-   * Благодаря этому карточки людей выглядят одинаково даже без реальных фото.
+   * SVG-плейсхолдер (data-URI) — запасное фото, если файла нет в /assets
+   * или у места photo == null. Проект работает офлайн и без реальных фото.
    */
   function placeholderImage(text) {
     var label = escapeHtml(String(text || 'Фото')).slice(0, 36);
@@ -66,9 +73,6 @@
 
   /* ===================================================================
    * СКРОЛЛ-ЛОК (Set-счётчик)
-   *
-   * Когда одновременно открыты overlay «Все люди» и модалка детали человека,
-   * body.no-scroll снимается только после закрытия ОБОИХ.
    * ================================================================= */
   var _scrollLocks = new Set();
 
@@ -85,21 +89,105 @@
   }
 
   /* ===================================================================
-   * УНИВЕРСАЛЬНОЕ МОДАЛЬНОЕ ОКНО
+   * КАРТА LEAFLET + ПОДЛОЖКА CARTO VOYAGER
    *
-   * Один DOM-элемент #modal, содержимое подставляется динамически.
-   * Используется для: деталей человека и текста «О проекте».
+   * buildPlacePopup(place) — HTML попапа: фото + название + краткое описание.
+   * renderMarkers()        — пересоздаёт метки из Store.getPlaces().
+   * initMap()              — инициализация карты и слоёв.
+   * ================================================================= */
+
+  /** HTML-содержимое попапа метки (оформлено под палитру сайта). */
+  function buildPlacePopup(place) {
+    var photo = place.photo || null;
+    var src   = (photo && photo.src) ? photo.src : placeholderImage(place.name);
+    var alt   = (photo && photo.alt) ? photo.alt : place.name;
+    var fallback = placeholderImage(place.name);
+
+    return (
+      '<div class="place-popup">' +
+      '<img class="place-popup__photo"' +
+      ' src="' + escapeHtml(src) + '"' +
+      ' alt="' + escapeHtml(alt) + '"' +
+      ' onerror="this.onerror=null;this.src=\'' + fallback + '\'">' +
+      '<div class="place-popup__body">' +
+      '<h3 class="place-popup__title">' + escapeHtml(place.name) +
+        (place.year ? ' <span class="place-popup__year">' + escapeHtml(String(place.year)) + '</span>' : '') +
+      '</h3>' +
+      '<p class="place-popup__desc">' + escapeHtml(place.shortDesc || '') + '</p>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  /**
+   * Пересоздаёт все метки: очищает слой и добавляет заново из Store.
+   * Вызывается при инициализации и из подписки Store.onPlacesChange.
+   */
+  function renderMarkers() {
+    if (!placesLayer) return;
+    placesLayer.clearLayers();
+    Store.getPlaces().forEach(function (place) {
+      if (!place.coords) return;
+      var marker = L.marker(place.coords);
+      marker.bindPopup(buildPlacePopup(place), {
+        maxWidth: 260,
+        className: 'place-popup-wrap',
+      });
+      placesLayer.addLayer(marker);
+    });
+  }
+
+  /** Инициализация карты Leaflet с подложкой CARTO Voyager. */
+  function initMap() {
+    if (!window.L || !els.mapEl) {
+      console.warn('Leaflet не загружен — карта не инициализирована.');
+      return;
+    }
+
+    // Метки Leaflet по умолчанию: задаём пути к иконкам на CDN (иначе они
+    // не отображаются при подключении через unpkg — известная особенность).
+    delete L.Icon.Default.prototype._getIconUrl;
+    L.Icon.Default.mergeOptions({
+      iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+      iconUrl:       'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+      shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+    });
+
+    map = L.map(els.mapEl, { scrollWheelZoom: true }).setView(CITY_CENTER, CITY_ZOOM);
+
+    // Подложка CARTO Voyager (бесплатно, без ключа). Атрибуция обязательна.
+    L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      {
+        subdomains: 'abcd',
+        maxZoom: 20,
+        attribution:
+          '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
+          'contributors © <a href="https://carto.com/attributions">CARTO</a>',
+      }
+    ).addTo(map);
+
+    // Общий слой для меток — его и пересоздаём при изменениях данных
+    placesLayer = L.layerGroup().addTo(map);
+    renderMarkers();
+
+    mapReady = true;
+
+    // Подстраховка: если контейнер дорисовался позже — пересчитать размер
+    setTimeout(function () { if (map) map.invalidateSize(); }, 250);
+  }
+
+  /* ===================================================================
+   * УНИВЕРСАЛЬНОЕ МОДАЛЬНОЕ ОКНО (для людей и «О проекте»)
    *
-   * Доступность: role="dialog", aria-modal, aria-labelledby,
-   * перенос фокуса на крестик, фокус-трап Tab/Shift+Tab,
-   * возврат фокуса на триггер при закрытии, блокировка прокрутки body.
+   * Доступность: role="dialog", aria-modal, перенос фокуса, фокус-трап,
+   * возврат фокуса на триггер, блокировка прокрутки body.
    * ================================================================= */
   var Modal = (function () {
     var root      = document.getElementById('modal');
     var dialog    = root.querySelector('.modal__dialog');
     var contentEl = document.getElementById('modal-content');
-
-    var lastFocused = null; // триггер, на который вернём фокус
+    var lastFocused = null;
 
     function getFocusable() {
       return Array.prototype.slice.call(
@@ -121,7 +209,6 @@
       }
     }
 
-    /** Открыть окно с готовым HTML-содержимым. */
     function open(html) {
       lastFocused = document.activeElement;
       contentEl.innerHTML = html;
@@ -142,11 +229,9 @@
 
     function isOpen() { return root.classList.contains('is-open'); }
 
-    // Закрытие по клику на подложку/крестик (атрибут data-close)
     root.addEventListener('click', function (e) {
       if (e.target.hasAttribute('data-close')) close();
     });
-    // Esc — закрыть; Tab — фокус-трап
     document.addEventListener('keydown', function (e) {
       if (!isOpen()) return;
       if (e.key === 'Escape') close();
@@ -157,21 +242,12 @@
   })();
 
   /* ===================================================================
-   * КАРТОЧКА ЧЕЛОВЕКА — ШАБЛОН HTML
-   *
-   * Три зоны фиксированной высоты (размеры заданы CSS-переменными):
-   *   [.person-card__photo-wrap] — фото (object-fit: cover);
-   *   [.person-card__header]     — ФИО (2-line clamp) + роль (1-line clamp);
-   *   [.person-card__body]       — годы + описание (3-line clamp).
-   *
-   * Карточка — <button> для клавиатурной доступности (Tab, Enter).
-   * Используется и в карусели, и в сетке overlay «Показать всех».
+   * КАРТОЧКА ЧЕЛОВЕКА — ШАБЛОН HTML (три зоны фиксированной высоты)
    * ================================================================= */
   function buildPersonCard(person) {
-    var photoObj = person.photo || person.image || null; // image — обратная совместимость
+    var photoObj = person.photo || person.image || null;
     var photoSrc = (photoObj && photoObj.src) ? photoObj.src : '';
     var photoAlt = (photoObj && photoObj.alt) ? photoObj.alt : person.name;
-
     var imgSrc      = photoSrc || placeholderImage(person.name);
     var imgFallback = placeholderImage(person.name);
 
@@ -180,8 +256,6 @@
       ' data-person-id="' + escapeHtml(person.id) + '"' +
       ' aria-haspopup="dialog"' +
       ' aria-label="Подробнее: ' + escapeHtml(person.name) + '">' +
-
-      /* ЗОНА 1: Фото */
       '<div class="person-card__photo-wrap">' +
       '<img class="person-card__photo"' +
       ' src="' + escapeHtml(imgSrc) + '"' +
@@ -189,19 +263,14 @@
       ' loading="lazy"' +
       ' onerror="this.onerror=null;this.src=\'' + imgFallback + '\'">' +
       '</div>' +
-
-      /* ЗОНА 2: ФИО + роль (фиксированная высота) */
       '<div class="person-card__header">' +
       '<p class="person-card__name">' + escapeHtml(person.name) + '</p>' +
       '<p class="person-card__role">' + escapeHtml(person.role || '') + '</p>' +
       '</div>' +
-
-      /* ЗОНА 3: Годы + краткое описание (3-line clamp в CSS) */
       '<div class="person-card__body">' +
       '<p class="person-card__years">' + escapeHtml(person.years || '') + '</p>' +
       '<p class="person-card__text">' + escapeHtml(person.text || '') + '</p>' +
       '</div>' +
-
       '</button>'
     );
   }
@@ -220,7 +289,6 @@
         ' alt="' + escapeHtml(photoObj.alt || person.name) + '"' +
         ' onerror="this.onerror=null;this.src=\'' + fallback + '\'">';
     }
-
     return (
       photoHtml +
       '<div class="person-modal__body">' +
@@ -240,12 +308,8 @@
 
   /* ===================================================================
    * РЕНДЕР + КАРУСЕЛЬ «ЛЮДИ ВОЙНЫ» (jQuery + Slick)
-   *
-   * Вызывается при инициализации и при изменении людей в Store.
-   * Слушатель кликов по карточкам добавлен один раз в DOMContentLoaded.
    * ================================================================= */
   function renderPeople() {
-    // Уничтожаем прежний Slick перед пересозданием (если был)
     if (window.jQuery) {
       var $c = window.jQuery(els.peopleCarousel);
       if ($c.hasClass('slick-initialized')) $c.slick('unslick');
@@ -274,17 +338,12 @@
 
   /* ===================================================================
    * OVERLAY «ВСЕ ЛЮДИ ВОЙНЫ» (#people-all)
-   *
-   * Полноэкранный (position: fixed, z-index: 80), ниже модалки (100).
-   * Карточки в сетке кликабельны → открывают Modal с деталями человека.
-   * Esc: если Modal открыт — закрывает Modal (его слушатель приоритетнее);
-   *      если Modal закрыт — закрывает overlay.
    * ================================================================= */
   var PeopleAll = (function () {
     var root     = els.peopleAllRoot;
     var grid     = els.peopleAllGrid;
     var closeBtn = els.peopleAllClose;
-    var gridReady = false; // lazy render: сетка строится при первом открытии
+    var gridReady = false;
 
     function renderGrid() {
       grid.innerHTML = Store.getPeople().map(buildPersonCard).join('');
@@ -308,8 +367,6 @@
     }
 
     function isOpen() { return root.classList.contains('is-open'); }
-
-    /** Сбрасывает кэш сетки — следующее open() перерисует её. */
     function invalidate() { gridReady = false; }
 
     if (closeBtn) closeBtn.addEventListener('click', close);
@@ -318,7 +375,6 @@
       if (e.key === 'Escape' && isOpen() && !Modal.isOpen()) close();
     });
 
-    // Делегированный клик по карточке в сетке (добавлен ОДИН РАЗ)
     if (grid) {
       grid.addEventListener('click', function (e) {
         var card = e.target.closest('.person-card');
@@ -371,7 +427,10 @@
    * ================================================================= */
   document.addEventListener('DOMContentLoaded', function () {
 
-    /* --- Первоначальный рендер --- */
+    /* --- Карта Leaflet --- */
+    initMap();
+
+    /* --- Первоначальный рендер людей и хронологии --- */
     renderPeople();
     renderTimeline();
 
@@ -403,7 +462,10 @@
       els.peopleShowAll.addEventListener('click', function () { PeopleAll.open(); });
     }
 
-    /* --- Подписка Store: перерисовка людей при изменениях из admin.html --- */
+    /* --- Подписки Store --- */
+    // Места: пересоздаём метки на карте при изменениях из админки
+    Store.onPlacesChange(function () { renderMarkers(); });
+    // Люди: пересоздаём карусель и инвалидируем overlay
     Store.onPeopleChange(function () {
       PeopleAll.invalidate();
       renderPeople();

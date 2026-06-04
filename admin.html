@@ -133,6 +133,7 @@
     }
     .admin-section__title { font-size: var(--fs-600); margin: 0; color: var(--color-text-invert); }
     .admin-section__body { padding: var(--space-5); }
+    .admin-section + .admin-section { margin-top: var(--space-6); }
 
     /* ── Форма ──────────────────────────────────────────────────────── */
     .admin-form { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -316,15 +317,15 @@
 
       <!-- Панель инструментов: экспорт / импорт / сброс -->
       <div class="admin-toolbar">
-        <span class="admin-toolbar__label">Управление данными людей:</span>
+        <span class="admin-toolbar__label">Управление данными (места и люди):</span>
 
         <button class="btn btn--export" type="button" id="btn-export"
-          title="Скачать текущие данные людей в JSON для переноса на другой компьютер">
+          title="Скачать текущие данные (места и люди) в JSON для переноса на другой компьютер">
           ⬇ Экспорт в JSON
         </button>
 
         <button class="btn btn--primary" type="button" id="btn-import-trigger"
-          title="Загрузить данные людей из ранее сохранённого JSON-файла">
+          title="Загрузить данные из ранее сохранённого JSON-файла">
           ⬆ Импорт из JSON
         </button>
         <!-- Скрытый input file — открывается программно кнопкой «Импорт» -->
@@ -334,6 +335,72 @@
           title="Удалить все изменения и восстановить начальные данные из data.js">
           ↩ Сбросить к исходным
         </button>
+      </div>
+
+      <!-- ====== СЕКЦИЯ: МЕСТА ====== -->
+      <div class="admin-section">
+        <div class="admin-section__head">
+          <h2 class="admin-section__title">📍 Памятные места (метки на карте)</h2>
+        </div>
+        <div class="admin-section__body">
+
+          <form class="admin-form" id="form-place" novalidate>
+            <!-- Название -->
+            <div class="form-field">
+              <label for="pl-name">Название <span class="req">*</span></label>
+              <input type="text" id="pl-name" placeholder="Монумент Победы" />
+              <span class="form-error" id="pl-name-err"></span>
+            </div>
+
+            <!-- Координаты -->
+            <div class="form-row">
+              <div class="form-field">
+                <label for="pl-lat">Широта (lat) <span class="req">*</span></label>
+                <input type="number" id="pl-lat" step="0.000001"
+                  placeholder="64.543649" min="60" max="70" />
+                <span class="form-error" id="pl-lat-err"></span>
+              </div>
+              <div class="form-field">
+                <label for="pl-lng">Долгота (lng) <span class="req">*</span></label>
+                <input type="number" id="pl-lng" step="0.000001"
+                  placeholder="40.512266" min="30" max="55" />
+                <span class="form-error" id="pl-lng-err"></span>
+              </div>
+            </div>
+
+            <!-- Год и URL фото -->
+            <div class="form-row">
+              <div class="form-field">
+                <label for="pl-year">Год открытия</label>
+                <input type="number" id="pl-year" placeholder="1969" min="1900" max="2100" />
+              </div>
+              <div class="form-field">
+                <label for="pl-photo">URL фотографии (необязательно)</label>
+                <input type="url" id="pl-photo" placeholder="https://... или assets/photo.jpg" />
+              </div>
+            </div>
+
+            <!-- Описания -->
+            <div class="form-field">
+              <label for="pl-short">Краткое описание <span class="req">*</span>
+                <span style="font-weight:400;color:var(--color-text-muted)">(текст в попапе)</span>
+              </label>
+              <input type="text" id="pl-short" placeholder="Одно предложение для попапа метки" />
+              <span class="form-error" id="pl-short-err"></span>
+            </div>
+            <div class="form-field">
+              <label for="pl-full">Полное описание <span class="req">*</span></label>
+              <textarea id="pl-full" rows="3" placeholder="Подробный текст о месте"></textarea>
+              <span class="form-error" id="pl-full-err"></span>
+            </div>
+
+            <button class="btn btn--primary" type="submit">+ Добавить место</button>
+          </form>
+
+          <!-- Список существующих мест -->
+          <h3 class="admin-list-title">Текущие места</h3>
+          <ul class="admin-list" id="admin-places-list"></ul>
+        </div>
       </div>
 
       <!-- ====== СЕКЦИЯ: ЛЮДИ ====== -->
@@ -458,6 +525,7 @@
     function enterAdmin() {
       gateEl.hidden = true;
       uiEl.hidden   = false;
+      renderAdminPlaces();
       renderAdminPeople();
     }
 
@@ -521,6 +589,49 @@
     Store.onPeopleChange(renderAdminPeople);
 
     /* ================================================================
+     * РЕНДЕР СПИСКА МЕСТ
+     * ============================================================== */
+    function renderAdminPlaces() {
+      var list   = document.getElementById('admin-places-list');
+      var places = Store.getPlaces();
+      if (!places.length) {
+        list.innerHTML = '<li class="admin-empty">Нет ни одного места</li>';
+        return;
+      }
+      list.innerHTML = places.map(function (place) {
+        var coords = Array.isArray(place.coords) ? place.coords.join(', ') : '';
+        return (
+          '<li class="admin-list-item">' +
+          '<div class="admin-list-item__info">' +
+          '<div class="admin-list-item__name" title="' + escHtml(place.name) + '">' +
+            escHtml(place.name) +
+          '</div>' +
+          '<div class="admin-list-item__meta">' +
+            (place.year ? escHtml(String(place.year)) + ' · ' : '') + escHtml(coords) +
+          '</div>' +
+          '</div>' +
+          '<button class="btn btn--danger" type="button"' +
+          ' data-delete-place="' + escHtml(place.id) + '">Удалить</button>' +
+          '</li>'
+        );
+      }).join('');
+    }
+
+    // Делегированное удаление места (слушатель добавлен один раз)
+    document.getElementById('admin-places-list').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-delete-place]');
+      if (!btn) return;
+      var id   = btn.dataset.deletePlace;
+      var name = (Store.getPlaces().find(function (p) { return p.id === id; }) || {}).name || id;
+      if (confirm('Удалить место «' + name + '»?\nОтменить это действие нельзя.')) {
+        Store.deletePlace(id);
+        showToast('Место удалено: ' + name);
+      }
+    });
+
+    Store.onPlacesChange(renderAdminPlaces);
+
+    /* ================================================================
      * ВАЛИДАЦИЯ ПОЛЕЙ
      * ============================================================== */
     function fieldError(inputId, errId, message) {
@@ -579,6 +690,57 @@
     });
 
     /* ================================================================
+     * ФОРМА «ДОБАВИТЬ МЕСТО»
+     * Валидация: обязательные поля; координаты — числа в диапазоне
+     * для Архангельска (lat 60–70, lng 30–55).
+     * ============================================================== */
+    document.getElementById('form-place').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var valid = true;
+
+      var name  = document.getElementById('pl-name').value.trim();
+      var lat   = parseFloat(document.getElementById('pl-lat').value);
+      var lng   = parseFloat(document.getElementById('pl-lng').value);
+      var year  = parseInt(document.getElementById('pl-year').value, 10) || 0;
+      var photo = document.getElementById('pl-photo').value.trim();
+      var short = document.getElementById('pl-short').value.trim();
+      var full  = document.getElementById('pl-full').value.trim();
+
+      if (!name) { fieldError('pl-name', 'pl-name-err', 'Введите название'); valid = false; }
+      else        { fieldOk('pl-name', 'pl-name-err'); }
+
+      if (isNaN(lat) || lat < 60 || lat > 70) {
+        fieldError('pl-lat', 'pl-lat-err', 'Широта для Архангельска: 60–70'); valid = false;
+      } else { fieldOk('pl-lat', 'pl-lat-err'); }
+
+      if (isNaN(lng) || lng < 30 || lng > 55) {
+        fieldError('pl-lng', 'pl-lng-err', 'Долгота для Архангельска: 30–55'); valid = false;
+      } else { fieldOk('pl-lng', 'pl-lng-err'); }
+
+      if (!short) { fieldError('pl-short', 'pl-short-err', 'Введите краткое описание'); valid = false; }
+      else         { fieldOk('pl-short', 'pl-short-err'); }
+
+      if (!full) { fieldError('pl-full', 'pl-full-err', 'Введите полное описание'); valid = false; }
+      else        { fieldOk('pl-full', 'pl-full-err'); }
+
+      if (!valid) return;
+
+      var place = {
+        id:        'place_' + Date.now(),
+        name:      name,
+        coords:    [lat, lng],
+        photo:     photo ? { src: photo, alt: name } : null,
+        shortDesc: short,
+        fullDesc:  full,
+        year:      year || new Date().getFullYear(),
+      };
+
+      Store.addPlace(place);
+      this.reset();
+      showToast('Место добавлено: ' + name);
+    });
+
+    /* ================================================================
      * ЭКСПОРТ JSON — Blob + программный клик по <a download>
      * ============================================================== */
     document.getElementById('btn-export').addEventListener('click', function () {
@@ -587,7 +749,7 @@
       var url  = URL.createObjectURL(blob);
       var a    = document.createElement('a');
       a.href     = url;
-      a.download = 'arkhangelsk-people-data.json';
+      a.download = 'arkhangelsk-data.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -625,7 +787,7 @@
     document.getElementById('btn-reset').addEventListener('click', function () {
       if (confirm(
         'Сбросить ВСЕ изменения к исходным данным из data.js?\n\n' +
-        'Это удалит всех добавленных людей, которые не были экспортированы.'
+        'Это удалит все добавленные места и людей, которые не были экспортированы.'
       )) {
         Store.resetToDefaults();
         showToast('Данные сброшены к исходным');

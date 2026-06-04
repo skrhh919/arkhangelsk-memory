@@ -3,7 +3,7 @@
   Курсовой проект: «Значимые места и люди Великой Отечественной войны
   в городе Архангельске».
   Технологии: семантический HTML5, чистый CSS, ванильный JavaScript (ES6+),
-  виджет Яндекс-Конструктора карт, jQuery + Slick Slider (карусель «Люди»).
+  Leaflet + подложка CARTO (карта), jQuery + Slick Slider (карусель «Люди»).
   Автор: <укажите ФИО>, год: 2026.
 -->
 <html lang="ru">
@@ -18,6 +18,12 @@
   <title>Архангельск в годы Великой Отечественной войны — карта памяти</title>
 
   <!-- ===================== ВНЕШНИЕ CSS-ЗАВИСИМОСТИ (CDN) ===================== -->
+  <!-- Leaflet — стили интерактивной карты -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
   <!-- Slick Slider: базовые стили слайдера и тема (стрелки/точки) -->
   <link
     rel="stylesheet"
@@ -75,22 +81,22 @@
         <header class="section-head">
           <h1 class="section-head__title">Карта памяти Архангельска</h1>
           <p class="section-head__subtitle">
-            Значимые места Великой Отечественной войны отмечены на карте
-            Архангельска. Нажмите на метку, чтобы увидеть её название и описание.
+            Значимые места Великой Отечественной войны отмечены на карте.
+            Нажмите на метку, чтобы увидеть фото, название и описание места.
           </p>
         </header>
 
         <!-- ===================================================================
-             КАРТА — ГОТОВЫЙ ВИДЖЕТ ЯНДЕКС-КОНСТРУКТОРА
-             Метки заданы на стороне Яндекса (в кабинете Конструктора карт).
-             Скрипт асинхронно вставляет <iframe> внутрь этого контейнера;
-             CSS растягивает iframe до width:100% (.map-embed iframe).
-             Размер при необходимости меняется параметрами width/height в URL.
+             КАРТА — Leaflet + подложка CARTO Voyager (без API-ключа).
+             Контейнер заполняется библиотекой Leaflet в app.js (initMap):
+             метки строятся из Store.getPlaces(), по клику — попап с фото.
              =================================================================== -->
-        <div class="map-embed" aria-label="Карта памятных мест Архангельска">
-          <script type="text/javascript" charset="utf-8" async
-            src="https://api-maps.yandex.ru/services/constructor/1.0/js/?um=constructor%3A7ff877c13043becdc77639a59dc39777e983443aa86ba3008315197f7d6dcfab&amp;width=600&amp;height=720&amp;lang=ru_RU&amp;scroll=true"></script>
-        </div>
+        <div
+          id="map"
+          class="map"
+          role="application"
+          aria-label="Интерактивная карта Архангельска с памятными местами"
+        ></div>
       </div>
     </section>
 
@@ -256,15 +262,14 @@
   <!-- ===================== ВНЕШНИЕ JS-ЗАВИСИМОСТИ (CDN) ===================== -->
   <!--
     Порядок подключения:
-    1) jQuery — зависимость для Slick;
-    2) Slick — плагин карусели в секции «Люди войны»;
-    3) data.js — данные (глобальные массивы PEOPLE, TIMELINE);
-    4) store.js — хранилище людей (localStorage);
-    5) app.js — основная логика на ванильном JS.
-
-    Карта подключена отдельно — виджетом Яндекс-Конструктора прямо в секции
-    «Карта памяти» (см. выше). Никакого Яндекс JS API (ymaps) здесь больше нет.
+    1) Leaflet — библиотека интерактивной карты (подложка CARTO Voyager);
+    2) jQuery — зависимость для Slick;
+    3) Slick — карусель в секции «Люди войны»;
+    4) data.js — данные (PLACES, PEOPLE, TIMELINE);
+    5) store.js — хранилище мест и людей (localStorage);
+    6) app.js — основная логика на ванильном JS (в т.ч. инициализация карты).
   -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.min.js"></script>
 

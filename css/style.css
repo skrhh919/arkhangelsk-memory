@@ -65,8 +65,10 @@
   --shadow-md: 0 6px 18px rgba(40, 35, 25, 0.14);
   --shadow-lg: 0 14px 36px rgba(40, 35, 25, 0.18);
 
-  /* --- Карта (встроенный виджет Яндекс-Конструктора) --- */
-  --map-embed-h: 720px;           /* высота встроенной карты (как в URL виджета) */
+  /* --- Карта Leaflet --- */
+  /* Высота карты на десктопе задаётся flex-цепочкой секции (см. .map).
+     Для мобильных используется явная высота ниже. */
+  --map-h-mobile: 70dvh;
 
   /* --- Карточки людей (фиксированный размер — 3 зоны) --- */
   --person-card-photo-h:  140px;  /* зона 1: высота фото */
@@ -272,37 +274,80 @@ a:hover { text-decoration: underline; }
 .section-head__subtitle { color: var(--color-text-muted); margin: 0; }
 
 /* =========================================================================
-   СЕКЦИЯ «КАРТА ПАМЯТИ» — встроенный виджет Яндекс-Конструктора
-   Секция обычной высоты (паддинги), виджет на всю ширину контейнера.
+   СЕКЦИЯ «КАРТА ПАМЯТИ» — карта Leaflet на весь экран
+   Высота передаётся вниз по flex-цепочке: .map-section → .container → .map
    ========================================================================= */
 .map-section {
   background: var(--color-section-map);
-  padding-block: var(--space-7);
+  height: calc(100vh - var(--header-h));  /* десктоп */
+  height: calc(100dvh - var(--header-h)); /* динамический вьюпорт (мобильные) */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.map-section > .container {
+  flex: 1 1 auto;
+  min-height: 0;        /* критично: разрешает flex-элементу уменьшаться */
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-4);
+}
+.map-section .section-head {
+  flex: 0 0 auto;
+  margin-bottom: var(--space-3);
 }
 .map-section .section-head__title { font-size: var(--fs-800); }
 
 /* -------------------------------------------------------------------------
-   Контейнер встроенной карты.
-   Виджет Конструктора асинхронно вставляет сюда <iframe> с инлайновыми
-   width/height (из URL). CSS ниже растягивает iframe на всю ширину
-   контейнера; высота берётся из переменной --map-embed-h.
+   Контейнер карты Leaflet. Заполняет оставшуюся высоту секции (flex: 1).
+   z-index: 0 + изоляция — чтобы внутренние слои/попапы Leaflet (высокие
+   z-index) не перекрывали sticky-шапку, модалку и overlay людей.
    ------------------------------------------------------------------------- */
-.map-embed {
+.map {
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  height: var(--map-embed-h);
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
   background: var(--color-surface-2);
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
 }
-/* Растягиваем сгенерированный Яндексом iframe до ширины контейнера */
-.map-embed iframe {
-  width: 100% !important;
-  height: var(--map-embed-h) !important;
-  border: 0;
+
+/* -------------------------------------------------------------------------
+   ПОПАП метки (оформление под палитру сайта поверх стилей Leaflet)
+   ------------------------------------------------------------------------- */
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+}
+.leaflet-popup-content { margin: 0; width: 220px !important; }
+.leaflet-popup-tip { background: var(--color-surface); }
+
+.place-popup { font-family: var(--font-base); }
+.place-popup__photo {
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
   display: block;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
+.place-popup__body { padding: var(--space-3) var(--space-3) var(--space-2); }
+.place-popup__title {
+  font-size: var(--fs-500);
+  font-family: var(--font-head);
+  color: var(--color-primary-dark);
+  margin: 0 0 var(--space-1);
+  line-height: var(--lh-tight);
+}
+.place-popup__year { font-size: var(--fs-300); color: var(--color-accent); font-weight: 400; }
+.place-popup__desc { font-size: var(--fs-300); color: var(--color-text-muted); margin: 0; }
 
 /* =========================================================================
    МОДАЛЬНОЕ ОКНО (универсальное: место + «О проекте» + человек)
@@ -725,11 +770,6 @@ a:hover { text-decoration: underline; }
    АДАПТИВНОСТЬ
    ========================================================================= */
 
-/* Планшеты: чуть уменьшаем высоту встроенной карты */
-@media (max-width: 1024px) {
-  :root { --map-embed-h: 600px; }
-}
-
 /* Мобильные: одна колонка, бургер-меню */
 @media (max-width: 720px) {
   :root {
@@ -760,8 +800,10 @@ a:hover { text-decoration: underline; }
   .site-nav__list a { display: block; padding-block: var(--space-3); }
   .site-nav__about { width: 100%; margin-block: var(--space-3); }
 
-  /* Карта памяти: на мобильных уменьшаем высоту встроенного виджета */
-  :root { --map-embed-h: 460px; }
+  /* Карта на мобильных: секция авто-высоты, карте — явная высота */
+  .map-section { height: auto; }
+  .map-section > .container { display: block; }
+  .map { height: var(--map-h-mobile); }
 
   /* Люди: на мобильных убираем фиксированную высоту, но оставляем тёмный фон */
   .people {

@@ -1,41 +1,37 @@
 /**
- * store.js — единый модуль данных людей с сохранением в localStorage.
+ * store.js — единый модуль данных (места + люди) с сохранением в localStorage.
  *
  * ПРИНЦИП РАБОТЫ:
  *   1. При первом открытии (или после сброса) берёт данные-«семена» из data.js
- *      (глобальный массив PEOPLE).
+ *      (глобальные массивы PLACES, PEOPLE).
  *   2. После любого изменения (add/delete/import) сразу сохраняет в localStorage.
- *   3. Следующий вызов getPeople() читает из localStorage.
- *   4. Подписчики (app.js, admin.html) регистрируются через onPeopleChange
- *      и автоматически получают уведомление при каждом изменении.
+ *   3. Следующий вызов getPlaces()/getPeople() читает из localStorage.
+ *   4. Подписчики (app.js, admin.html) регистрируются через onPlacesChange /
+ *      onPeopleChange и автоматически получают уведомление при изменении.
  *
  * ЭКСПОРТ/ИМПОРТ:
  *   localStorage привязан к конкретному браузеру. Для переноса данных на другой
  *   компьютер используйте exportJSON / importJSON (admin.html).
- *
- * ОГРАНИЧЕНИЕ:
- *   Client-side хранение без сервера. При очистке браузера данные сбросятся.
- *   Для постоянного хранения экспортируйте JSON и подложите в data.js.
- *
- * Данные о МЕСТАХ в проекте больше не хранятся: карта — готовый виджет
- * Яндекс-Конструктора, метки заданы на стороне Яндекса.
  *
  * Объявлен как глобальная переменная (без ES-модулей).
  */
 var Store = (function () {
   'use strict';
 
-  /* Ключ хранилища (версионирован — _v1). */
-  var KEY_PEOPLE = 'arkhdb_people_v1';
+  /* Ключи хранилища (версионированы — _v1). */
+  var KEYS = {
+    places: 'arkhdb_places_v1',
+    people: 'arkhdb_people_v1',
+  };
 
-  /* Подписчики на изменения списка людей. */
+  /* Списки подписчиков. */
+  var placesListeners = [];
   var peopleListeners = [];
 
   /* ===================================================================
    * ВНУТРЕННИЕ УТИЛИТЫ
    * ================================================================= */
 
-  /** Глубокое копирование через JSON. */
   function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
   }
@@ -68,26 +64,55 @@ var Store = (function () {
   }
 
   /* ===================================================================
-   * ПУБЛИЧНЫЙ API
+   * МЕСТА
    * ================================================================= */
 
-  /** Возвращает актуальный список людей (из localStorage или из data.js). */
-  function getPeople() {
-    return readStorage(KEY_PEOPLE, PEOPLE);
+  /** Возвращает актуальный список мест (из localStorage или из data.js). */
+  function getPlaces() {
+    return readStorage(KEYS.places, PLACES);
   }
 
-  /** Добавляет нового человека, сохраняет и уведомляет подписчиков. */
+  /** Добавляет место, сохраняет и уведомляет подписчиков. */
+  function addPlace(place) {
+    var list = getPlaces();
+    list.push(place);
+    writeStorage(KEYS.places, list);
+    notify(placesListeners, list);
+  }
+
+  /** Удаляет место по id, сохраняет и уведомляет подписчиков. */
+  function deletePlace(id) {
+    var list = getPlaces().filter(function (p) { return p.id !== id; });
+    writeStorage(KEYS.places, list);
+    notify(placesListeners, list);
+  }
+
+  /** Подписка на изменения списка мест: fn(newPlacesArray). */
+  function onPlacesChange(fn) {
+    placesListeners.push(fn);
+  }
+
+  /* ===================================================================
+   * ЛЮДИ
+   * ================================================================= */
+
+  /** Возвращает актуальный список людей. */
+  function getPeople() {
+    return readStorage(KEYS.people, PEOPLE);
+  }
+
+  /** Добавляет человека, сохраняет и уведомляет подписчиков. */
   function addPerson(person) {
     var list = getPeople();
     list.push(person);
-    writeStorage(KEY_PEOPLE, list);
+    writeStorage(KEYS.people, list);
     notify(peopleListeners, list);
   }
 
-  /** Удаляет человека по id, сохраняет и уведомляет подписчиков. */
+  /** Удаляет человека по id. */
   function deletePerson(id) {
     var list = getPeople().filter(function (p) { return p.id !== id; });
-    writeStorage(KEY_PEOPLE, list);
+    writeStorage(KEYS.people, list);
     notify(peopleListeners, list);
   }
 
@@ -96,18 +121,25 @@ var Store = (function () {
     peopleListeners.push(fn);
   }
 
+  /* ===================================================================
+   * ЭКСПОРТ / ИМПОРТ / СБРОС
+   * ================================================================= */
+
   /**
    * Экспортирует текущие данные в строку JSON (для скачивания из admin.html).
-   * @returns {string} JSON-строка { people: [...] }
+   * @returns {string} JSON-строка { places: [...], people: [...] }
    */
   function exportJSON() {
-    return JSON.stringify({ people: getPeople() }, null, 2);
+    return JSON.stringify(
+      { places: getPlaces(), people: getPeople() },
+      null,
+      2
+    );
   }
 
   /**
-   * Импортирует данные из JSON-строки.
-   * Принимает объект { people: [...] } либо просто массив людей.
-   * @param {string} jsonStr
+   * Импортирует данные из JSON-строки. Применяет те ключи, что есть в файле.
+   * @param {string} jsonStr — { places: [...], people: [...] }
    * @throws {Error} при невалидном JSON или неверной структуре
    */
   function importJSON(jsonStr) {
@@ -117,25 +149,33 @@ var Store = (function () {
     } catch (e) {
       throw new Error('Невалидный JSON: ' + e.message);
     }
-
-    // Допускаем и { people: [...] }, и голый массив [...]
-    var people = Array.isArray(data) ? data : (data && data.people);
-    if (!Array.isArray(people)) {
-      throw new Error('Неверный формат: ожидается { people: [...] } или массив людей');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Неверный формат: ожидается объект { places, people }');
     }
-
-    writeStorage(KEY_PEOPLE, people);
-    notify(peopleListeners, people);
+    if (Array.isArray(data.places)) {
+      writeStorage(KEYS.places, data.places);
+      notify(placesListeners, data.places);
+    }
+    if (Array.isArray(data.people)) {
+      writeStorage(KEYS.people, data.people);
+      notify(peopleListeners, data.people);
+    }
   }
 
   /** Сбрасывает данные к исходным (из data.js) и уведомляет подписчиков. */
   function resetToDefaults() {
-    localStorage.removeItem(KEY_PEOPLE);
+    localStorage.removeItem(KEYS.places);
+    localStorage.removeItem(KEYS.people);
+    notify(placesListeners, deepClone(PLACES));
     notify(peopleListeners, deepClone(PEOPLE));
   }
 
   /* Публичный интерфейс */
   return {
+    getPlaces:       getPlaces,
+    addPlace:        addPlace,
+    deletePlace:     deletePlace,
+    onPlacesChange:  onPlacesChange,
     getPeople:       getPeople,
     addPerson:       addPerson,
     deletePerson:    deletePerson,
