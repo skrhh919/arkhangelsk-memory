@@ -65,8 +65,8 @@
   --shadow-md: 0 6px 18px rgba(40, 35, 25, 0.14);
   --shadow-lg: 0 14px 36px rgba(40, 35, 25, 0.18);
 
-  /* --- Компоновка карты --- */
-  --places-width: 300px;          /* ширина колонки «Памятные места» (десктоп) */
+  /* --- Карта (встроенный виджет Яндекс-Конструктора) --- */
+  --map-embed-h: 720px;           /* высота встроенной карты (как в URL виджета) */
 
   /* --- Карточки людей (фиксированный размер — 3 зоны) --- */
   --person-card-photo-h:  140px;  /* зона 1: высота фото */
@@ -272,144 +272,36 @@ a:hover { text-decoration: underline; }
 .section-head__subtitle { color: var(--color-text-muted); margin: 0; }
 
 /* =========================================================================
-   ╔══════════════════════════════════════════════════════╗
-   ║  СЕКЦИЯ «КАРТА ПАМЯТИ» — РОВНО ОДИН ЭКРАН (100vh)   ║
-   ╚══════════════════════════════════════════════════════╝
-   Секция растягивается на высоту экрана минус шапка.
-   Внутри — flex-цепочка, по которой высота передаётся вниз:
-   .map-section → .container → .map-layout → .map-wrap → .map
+   СЕКЦИЯ «КАРТА ПАМЯТИ» — встроенный виджет Яндекс-Конструктора
+   Секция обычной высоты (паддинги), виджет на всю ширину контейнера.
    ========================================================================= */
 .map-section {
   background: var(--color-section-map);
-  height: calc(100vh - var(--header-h));  /* десктоп */
-  height: calc(100dvh - var(--header-h)); /* мобильные (dynamic viewport) */
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;  /* ничего не вылезает за пределы экрана */
-}
-
-/* Контейнер внутри flex-секции — сам становится flex-колонкой */
-.map-section > .container {
-  flex: 1 1 auto;       /* заполняет всю высоту секции */
-  min-height: 0;         /* критично: разрешает flex-элементу уменьшаться */
-  display: flex;
-  flex-direction: column;
-  padding-block: var(--space-4);  /* компактные отступы сверху/снизу */
-}
-
-/* Заголовок секции — фиксированной высоты, не растягивается */
-.map-section .section-head {
-  flex: 0 0 auto;
-  margin-bottom: var(--space-3);
+  padding-block: var(--space-7);
 }
 .map-section .section-head__title { font-size: var(--fs-800); }
 
-/* Раскладка [список | карта] — занимает всё оставшееся пространство */
-.map-layout {
-  flex: 1 1 auto;         /* растягивается на оставшуюся высоту */
-  min-height: 0;
-  display: grid;
-  grid-template-columns: var(--places-width) 1fr;
-  grid-template-areas: 'list map';
-  gap: var(--space-4);
-  align-items: stretch;   /* список и карта — одной высоты */
-}
-
 /* -------------------------------------------------------------------------
-   Плашка «Памятные места»:
-   display: flex + flex: 1 на списке → список скроллится внутри плашки.
+   Контейнер встроенной карты.
+   Виджет Конструктора асинхронно вставляет сюда <iframe> с инлайновыми
+   width/height (из URL). CSS ниже растягивает iframe на всю ширину
+   контейнера; высота берётся из переменной --map-embed-h.
    ------------------------------------------------------------------------- */
-.places {
-  grid-area: list;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  box-shadow: var(--shadow-sm);
-}
-.places__heading {
-  font-size: var(--fs-600);
-  margin: 0 0 var(--space-3);
-  color: var(--color-primary-dark);
-  flex: 0 0 auto;
-}
-/* Прокручиваемая часть списка — занимает всё оставшееся место в плашке */
-.places__list {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--space-1) 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;       /* скролл ВНУТРИ плашки */
-  scrollbar-width: thin;
-}
-
-.place-item {
+.map-embed {
   width: 100%;
-  text-align: left;
-  font-family: var(--font-ui);
-  background: var(--color-surface-2);
-  border: 1px solid transparent;
-  border-left: 4px solid var(--item-color, var(--color-primary));
-  border-radius: var(--radius-md);
-  padding: var(--space-3);
-  cursor: pointer;
-  transition: background-color var(--transition), transform var(--transition);
-}
-.place-item:hover { background: #e3dcca; transform: translateX(2px); }
-.place-item[aria-current='true'] {
-  background: var(--color-surface);
-  border-color: var(--item-color, var(--color-primary));
-  box-shadow: var(--shadow-sm);
-}
-.place-item__name { display: block; font-weight: 700; color: var(--color-text); }
-.place-item__meta {
-  display: block;
-  font-size: var(--fs-300);
-  color: var(--color-text-muted);
-  margin-top: 2px;
-}
-
-/* -------------------------------------------------------------------------
-   Карта Яндекса: height: 100% заполняет .map-wrap, который растянут
-   grid-ом на всю высоту строки (align-items: stretch).
-   ------------------------------------------------------------------------- */
-.map-wrap { grid-area: map; position: relative; }
-.map {
-  width: 100%;
-  height: 100%;       /* заполняет .map-wrap, высота задана flex/grid-цепочкой */
+  height: var(--map-embed-h);
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
   background: var(--color-surface-2);
 }
-
-/* Заглушка карты */
-.map-fallback {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-5);
-  background: var(--color-surface-2);
-  border-radius: var(--radius-lg);
-  border: 1px dashed var(--color-border);
-}
-.map-fallback__box { max-width: 360px; text-align: center; }
-.map-fallback__box h3 { color: var(--color-accent); margin-top: 0; }
-.map-fallback__hint { color: var(--color-text-muted); font-size: var(--fs-300); }
-.map-fallback code {
-  background: var(--color-bg);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
+/* Растягиваем сгенерированный Яндексом iframe до ширины контейнера */
+.map-embed iframe {
+  width: 100% !important;
+  height: var(--map-embed-h) !important;
+  border: 0;
+  display: block;
 }
 
 /* =========================================================================
@@ -467,51 +359,6 @@ a:hover { text-decoration: underline; }
   transition: background-color var(--transition), transform var(--transition);
 }
 .modal__close:hover { background: var(--color-accent); transform: rotate(90deg); }
-
-/* --- Галерея места в модалке (Slick) --- */
-.modal__gallery {
-  background: var(--color-surface-2);
-  border-radius: var(--modal-radius) var(--modal-radius) 0 0;
-  overflow: hidden;
-}
-.modal__gallery .gallery-slide img {
-  width: 100%;
-  height: 320px;
-  object-fit: cover;
-}
-
-/* --- Текстовая часть карточки места в модалке --- */
-.place-card__body { padding: var(--space-5) var(--space-6) var(--space-6); }
-.place-card__chip {
-  display: inline-block;
-  font-family: var(--font-ui);
-  font-size: var(--fs-300);
-  color: var(--color-text-invert);
-  background: var(--chip-color, var(--color-primary));
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-pill);
-  margin-bottom: var(--space-3);
-}
-.place-card__title {
-  font-size: var(--fs-700);
-  margin: 0 0 var(--space-2);
-  color: var(--color-primary-dark);
-}
-.place-card__meta {
-  font-family: var(--font-ui);
-  font-size: var(--fs-300);
-  color: var(--color-text-muted);
-  margin: 0 0 var(--space-4);
-}
-.place-card__desc { margin: 0 0 var(--space-4); }
-.place-card__fact {
-  background: var(--color-surface-2);
-  border-left: 4px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--fs-400);
-}
-.place-card__fact strong { color: var(--color-accent); }
 
 /* --- Содержимое «О проекте» в модалке --- */
 .about { padding: var(--space-6) var(--space-6) var(--space-7); }
@@ -878,9 +725,9 @@ a:hover { text-decoration: underline; }
    АДАПТИВНОСТЬ
    ========================================================================= */
 
-/* Планшеты: уменьшаем колонку списка */
+/* Планшеты: чуть уменьшаем высоту встроенной карты */
 @media (max-width: 1024px) {
-  :root { --places-width: 240px; }
+  :root { --map-embed-h: 600px; }
 }
 
 /* Мобильные: одна колонка, бургер-меню */
@@ -913,21 +760,8 @@ a:hover { text-decoration: underline; }
   .site-nav__list a { display: block; padding-block: var(--space-3); }
   .site-nav__about { width: 100%; margin-block: var(--space-3); }
 
-  /* Карта памяти: на мобильных одна колонка, карта сверху, список снизу */
-  .map-section {
-    height: auto;     /* убираем фиксированную высоту — контент в колонке */
-    min-height: 100dvh;
-  }
-  .map-section > .container { padding-block: var(--space-3); }
-
-  .map-layout {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'map' 'list';
-  }
-  /* На мобильных карта с явной высотой (flex-цепочка не работает в колонке) */
-  .map { height: 55dvh; }
-  /* Список — ограниченная высота, скролл внутри */
-  .places { max-height: 35dvh; }
+  /* Карта памяти: на мобильных уменьшаем высоту встроенного виджета */
+  :root { --map-embed-h: 460px; }
 
   /* Люди: на мобильных убираем фиксированную высоту, но оставляем тёмный фон */
   .people {
@@ -942,7 +776,6 @@ a:hover { text-decoration: underline; }
   .people-all__grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 
   .site-footer__col--meta { text-align: left; }
-  .modal__gallery .gallery-slide img { height: 220px; }
 }
 
 /* Уважаем системную настройку «уменьшить движение» */

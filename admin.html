@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  admin.html — панель управления данными проекта.
+  admin.html — панель управления данными ЛЮДЕЙ проекта.
 
   ⚠️ УЧЕБНАЯ ЗАЩИТА: пароль хранится в открытом виде прямо в коде.
   Это допустимо для статического локального сайта (файл открывается
@@ -8,11 +8,13 @@
   В реальном проекте обязательна серверная аутентификация.
 
   Что умеет:
-    — добавлять и удалять памятные МЕСТА (обновляет метки на главной карте);
     — добавлять и удалять ЛЮДЕЙ (обновляет карусель и overlay на главной);
-    — экспортировать данные в JSON-файл (для переноса на другой компьютер);
-    — импортировать данные из JSON-файла;
-    — сбрасывать все изменения к исходным данным из data.js.
+    — экспортировать данные людей в JSON-файл (для переноса на другой ПК);
+    — импортировать данные людей из JSON-файла;
+    — сбрасывать данные к исходным из data.js.
+
+  Управление МЕСТАМИ убрано: карта теперь — готовый виджет Яндекс-Конструктора,
+  метки задаются на стороне Яндекса.
 
   Зависимости: data.js (семена) → store.js (хранилище) → inline-скрипт.
 -->
@@ -22,20 +24,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Панель управления — Архангельск 1941—1945</title>
 
-  <!-- Подключаем те же переменные и базовый сброс из основного style.css -->
+  <!-- Те же переменные и базовый сброс из основного style.css -->
   <link rel="stylesheet" href="css/style.css" />
 
   <style>
     /* =======================================================================
-       Стили панели администратора.
-       Используют те же CSS-переменные из :root, что и основной сайт.
+       Стили панели администратора (на тех же CSS-переменных из :root).
        ======================================================================= */
-
-    /* Скрываем основной сайт-контент — admin.html — отдельная страница */
-    .admin-body {
-      min-height: 100vh;
-      background: var(--color-bg);
-    }
+    .admin-body { min-height: 100vh; background: var(--color-bg); }
 
     /* ── Шапка ──────────────────────────────────────────────────────── */
     .admin-header {
@@ -84,16 +80,8 @@
       max-width: 400px;
       text-align: center;
     }
-    .admin-gate__title {
-      font-size: var(--fs-700);
-      color: var(--color-primary-dark);
-      margin: 0 0 var(--space-2);
-    }
-    .admin-gate__hint {
-      font-size: var(--fs-300);
-      color: var(--color-text-muted);
-      margin: 0 0 var(--space-5);
-    }
+    .admin-gate__title { font-size: var(--fs-700); color: var(--color-primary-dark); margin: 0 0 var(--space-2); }
+    .admin-gate__hint { font-size: var(--fs-300); color: var(--color-text-muted); margin: 0 0 var(--space-5); }
     .admin-gate__warning {
       font-size: var(--fs-300);
       color: var(--color-accent);
@@ -105,9 +93,9 @@
       text-align: left;
     }
 
-    /* ── Главный контент (виден после авторизации) ──────────────────── */
+    /* ── Главный контент ────────────────────────────────────────────── */
     .admin-main {
-      max-width: 1200px;
+      max-width: 760px;
       margin-inline: auto;
       padding: var(--space-6) var(--space-5);
     }
@@ -131,14 +119,7 @@
       margin-right: auto;
     }
 
-    /* ── Секции «Места» и «Люди» — в две колонки ────────────────────── */
-    .admin-sections {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: var(--space-6);
-    }
-    @media (max-width: 900px) { .admin-sections { grid-template-columns: 1fr; } }
-
+    /* ── Секция «Люди» ──────────────────────────────────────────────── */
     .admin-section {
       background: var(--color-surface);
       border: 1px solid var(--color-border);
@@ -150,14 +131,10 @@
       color: var(--color-text-invert);
       padding: var(--space-3) var(--space-5);
     }
-    .admin-section__title {
-      font-size: var(--fs-600);
-      margin: 0;
-      color: var(--color-text-invert);
-    }
+    .admin-section__title { font-size: var(--fs-600); margin: 0; color: var(--color-text-invert); }
     .admin-section__body { padding: var(--space-5); }
 
-    /* ── Форма добавления ───────────────────────────────────────────── */
+    /* ── Форма ──────────────────────────────────────────────────────── */
     .admin-form { display: flex; flex-direction: column; gap: var(--space-3); }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
     @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
@@ -172,7 +149,6 @@
     .form-field label .req { color: var(--color-accent); }
 
     .form-field input,
-    .form-field select,
     .form-field textarea {
       font-family: var(--font-ui);
       font-size: var(--fs-400);
@@ -185,7 +161,6 @@
       transition: border-color var(--transition), box-shadow var(--transition);
     }
     .form-field input:focus,
-    .form-field select:focus,
     .form-field textarea:focus {
       outline: none;
       border-color: var(--color-primary);
@@ -202,13 +177,7 @@
       min-height: 1.2em;
     }
 
-    .form-divider {
-      border: none;
-      border-top: 1px dashed var(--color-border);
-      margin: var(--space-2) 0;
-    }
-
-    /* ── Список существующих записей ────────────────────────────────── */
+    /* ── Список существующих людей ──────────────────────────────────── */
     .admin-list-title {
       font-size: var(--fs-500);
       color: var(--color-primary-dark);
@@ -223,7 +192,7 @@
       display: flex;
       flex-direction: column;
       gap: var(--space-2);
-      max-height: 340px;
+      max-height: 360px;
       overflow-y: auto;
       scrollbar-width: thin;
     }
@@ -268,7 +237,7 @@
     .btn--reset { background: transparent; color: var(--color-accent); border: 1px solid var(--color-accent); }
     .btn--reset:hover { background: var(--color-accent); color: var(--color-text-invert); }
 
-    /* ── Уведомление (toast) ────────────────────────────────────────── */
+    /* ── Toast ──────────────────────────────────────────────────────── */
     .admin-toast {
       position: fixed;
       bottom: var(--space-5);
@@ -288,7 +257,6 @@
     }
     .admin-toast.is-visible { opacity: 1; transform: translateY(0); }
 
-    /* Пустое состояние списка */
     .admin-empty {
       font-family: var(--font-ui);
       font-size: var(--fs-300);
@@ -348,18 +316,18 @@
 
       <!-- Панель инструментов: экспорт / импорт / сброс -->
       <div class="admin-toolbar">
-        <span class="admin-toolbar__label">Управление данными:</span>
+        <span class="admin-toolbar__label">Управление данными людей:</span>
 
         <button class="btn btn--export" type="button" id="btn-export"
-          title="Скачать текущие данные в JSON для переноса на другой компьютер">
+          title="Скачать текущие данные людей в JSON для переноса на другой компьютер">
           ⬇ Экспорт в JSON
         </button>
 
         <button class="btn btn--primary" type="button" id="btn-import-trigger"
-          title="Загрузить данные из ранее сохранённого JSON-файла">
+          title="Загрузить данные людей из ранее сохранённого JSON-файла">
           ⬆ Импорт из JSON
         </button>
-        <!-- Скрытый <input file> — открывается программно при клике кнопки Импорт -->
+        <!-- Скрытый input file — открывается программно кнопкой «Импорт» -->
         <input type="file" id="import-file" accept=".json,application/json" hidden />
 
         <button class="btn btn--reset" type="button" id="btn-reset"
@@ -368,165 +336,72 @@
         </button>
       </div>
 
-      <!-- Две секции в сетке -->
-      <div class="admin-sections">
-
-        <!-- ====== СЕКЦИЯ: МЕСТА ====== -->
-        <div class="admin-section">
-          <div class="admin-section__head">
-            <h2 class="admin-section__title">📍 Памятные места</h2>
-          </div>
-          <div class="admin-section__body">
-
-            <form class="admin-form" id="form-place" novalidate>
-              <!-- Название -->
-              <div class="form-field">
-                <label for="pl-name">Название <span class="req">*</span></label>
-                <input type="text" id="pl-name" placeholder="Монумент Победы" />
-                <span class="form-error" id="pl-name-err"></span>
-              </div>
-
-              <!-- Координаты -->
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="pl-lat">Широта (lat) <span class="req">*</span></label>
-                  <input type="number" id="pl-lat" step="0.000001"
-                    placeholder="64.543649" min="60" max="70" />
-                  <span class="form-error" id="pl-lat-err"></span>
-                </div>
-                <div class="form-field">
-                  <label for="pl-lng">Долгота (lng) <span class="req">*</span></label>
-                  <input type="number" id="pl-lng" step="0.000001"
-                    placeholder="40.512266" min="30" max="55" />
-                  <span class="form-error" id="pl-lng-err"></span>
-                </div>
-              </div>
-
-              <!-- Категория и год -->
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="pl-cat">Категория</label>
-                  <select id="pl-cat">
-                    <option value="monument">Монумент</option>
-                    <option value="memorial">Мемориал</option>
-                    <option value="convoy">Северные конвои</option>
-                    <option value="donors">Доноры</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label for="pl-year">Год открытия</label>
-                  <input type="number" id="pl-year" placeholder="1969"
-                    min="1900" max="2100" />
-                </div>
-              </div>
-
-              <!-- Адрес -->
-              <div class="form-field">
-                <label for="pl-address">Адрес / ориентир</label>
-                <input type="text" id="pl-address" placeholder="Набережная Северной Двины" />
-              </div>
-
-              <!-- Ссылка на фото -->
-              <div class="form-field">
-                <label for="pl-img">URL фотографии (необязательно)</label>
-                <input type="url" id="pl-img" placeholder="https://... или assets/photo.jpg" />
-              </div>
-
-              <hr class="form-divider" />
-
-              <!-- Описания -->
-              <div class="form-field">
-                <label for="pl-short">Краткое описание <span class="req">*</span></label>
-                <input type="text" id="pl-short" placeholder="Одно предложение для списка" />
-                <span class="form-error" id="pl-short-err"></span>
-              </div>
-              <div class="form-field">
-                <label for="pl-full">Полное описание <span class="req">*</span></label>
-                <textarea id="pl-full" rows="3" placeholder="Подробный текст для карточки"></textarea>
-                <span class="form-error" id="pl-full-err"></span>
-              </div>
-              <div class="form-field">
-                <label for="pl-fact">Исторический факт <span class="req">*</span></label>
-                <textarea id="pl-fact" rows="2" placeholder="Выделенный факт в карточке"></textarea>
-                <span class="form-error" id="pl-fact-err"></span>
-              </div>
-
-              <button class="btn btn--primary" type="submit">+ Добавить место</button>
-            </form>
-
-            <!-- Список существующих мест -->
-            <h3 class="admin-list-title">Текущие места</h3>
-            <ul class="admin-list" id="admin-places-list"></ul>
-          </div>
+      <!-- ====== СЕКЦИЯ: ЛЮДИ ====== -->
+      <div class="admin-section">
+        <div class="admin-section__head">
+          <h2 class="admin-section__title">👤 Люди войны</h2>
         </div>
+        <div class="admin-section__body">
 
-        <!-- ====== СЕКЦИЯ: ЛЮДИ ====== -->
-        <div class="admin-section">
-          <div class="admin-section__head">
-            <h2 class="admin-section__title">👤 Люди войны</h2>
-          </div>
-          <div class="admin-section__body">
+          <form class="admin-form" id="form-person" novalidate>
+            <!-- ФИО -->
+            <div class="form-field">
+              <label for="pe-name">Полное имя <span class="req">*</span></label>
+              <input type="text" id="pe-name" placeholder="Иван Дмитриевич Папанин" />
+              <span class="form-error" id="pe-name-err"></span>
+            </div>
 
-            <form class="admin-form" id="form-person" novalidate>
-              <!-- ФИО -->
+            <!-- Годы и роль -->
+            <div class="form-row">
               <div class="form-field">
-                <label for="pe-name">Полное имя <span class="req">*</span></label>
-                <input type="text" id="pe-name" placeholder="Иван Дмитриевич Папанин" />
-                <span class="form-error" id="pe-name-err"></span>
+                <label for="pe-years">Годы жизни</label>
+                <input type="text" id="pe-years" placeholder="1894—1986" />
               </div>
-
-              <!-- Годы и роль -->
-              <div class="form-row">
-                <div class="form-field">
-                  <label for="pe-years">Годы жизни</label>
-                  <input type="text" id="pe-years" placeholder="1894—1986" />
-                </div>
-                <div class="form-field">
-                  <label for="pe-role">Роль / должность <span class="req">*</span></label>
-                  <input type="text" id="pe-role" placeholder="Полярник, начальник Главсевморпути" />
-                  <span class="form-error" id="pe-role-err"></span>
-                </div>
-              </div>
-
-              <!-- Фото -->
               <div class="form-field">
-                <label for="pe-photo">URL фотографии (необязательно)</label>
-                <input type="url" id="pe-photo" placeholder="https://... или assets/person.jpg" />
+                <label for="pe-role">Роль / должность <span class="req">*</span></label>
+                <input type="text" id="pe-role" placeholder="Полярник, начальник Главсевморпути" />
+                <span class="form-error" id="pe-role-err"></span>
               </div>
+            </div>
 
-              <!-- Краткое описание -->
-              <div class="form-field">
-                <label for="pe-text">Краткое описание <span class="req">*</span>
-                  <span style="font-weight:400;color:var(--color-text-muted)">
-                    (до 3 строк в карточке)
-                  </span>
-                </label>
-                <textarea id="pe-text" rows="2"
-                  placeholder="Краткий текст, который отображается в карточке"></textarea>
-                <span class="form-error" id="pe-text-err"></span>
-              </div>
+            <!-- Фото -->
+            <div class="form-field">
+              <label for="pe-photo">URL фотографии (необязательно)</label>
+              <input type="url" id="pe-photo" placeholder="https://... или assets/person.jpg" />
+            </div>
 
-              <!-- Полная биография -->
-              <div class="form-field">
-                <label for="pe-bio">Полная биография</label>
-                <textarea id="pe-bio" rows="4"
-                  placeholder="Расширенный текст для всплывающего окна"></textarea>
-              </div>
+            <!-- Краткое описание -->
+            <div class="form-field">
+              <label for="pe-text">Краткое описание <span class="req">*</span>
+                <span style="font-weight:400;color:var(--color-text-muted)">
+                  (до 3 строк в карточке)
+                </span>
+              </label>
+              <textarea id="pe-text" rows="2"
+                placeholder="Краткий текст, который отображается в карточке"></textarea>
+              <span class="form-error" id="pe-text-err"></span>
+            </div>
 
-              <button class="btn btn--primary" type="submit">+ Добавить человека</button>
-            </form>
+            <!-- Полная биография -->
+            <div class="form-field">
+              <label for="pe-bio">Полная биография</label>
+              <textarea id="pe-bio" rows="4"
+                placeholder="Расширенный текст для всплывающего окна"></textarea>
+            </div>
 
-            <!-- Список существующих людей -->
-            <h3 class="admin-list-title">Текущие люди</h3>
-            <ul class="admin-list" id="admin-people-list"></ul>
-          </div>
+            <button class="btn btn--primary" type="submit">+ Добавить человека</button>
+          </form>
+
+          <!-- Список существующих людей -->
+          <h3 class="admin-list-title">Текущие люди</h3>
+          <ul class="admin-list" id="admin-people-list"></ul>
         </div>
+      </div>
 
-      </div><!-- /.admin-sections -->
     </div><!-- /.admin-main -->
   </div><!-- /#admin-ui -->
 
-  <!-- Toast-уведомление (показывается поверх всего) -->
+  <!-- Toast-уведомление -->
   <div class="admin-toast" id="admin-toast"></div>
 
   <!-- ================================================================
@@ -541,8 +416,8 @@
     /* ------------------------------------------------------------------
      * ПАРОЛЬ
      * ⚠️ УЧЕБНАЯ ЗАЩИТА — не для публичного использования.
-     * Пароль виден в исходном коде страницы. В реальном проекте
-     * используйте серверную аутентификацию (JWT, OAuth и т.д.).
+     * Пароль виден в исходном коде. В реальном проекте — серверная
+     * аутентификация (JWT, OAuth и т.д.).
      * ------------------------------------------------------------------ */
     var ADMIN_PASSWORD = 'admin1941';
 
@@ -554,13 +429,11 @@
     var gateErrEl  = document.getElementById('gate-error');
     var toastEl    = document.getElementById('admin-toast');
 
-    /* ── Показ Toast-уведомления ── */
+    /* ── Toast ── */
     var toastTimer = null;
     function showToast(message, isError) {
       toastEl.textContent = message;
-      toastEl.style.background = isError
-        ? 'var(--color-accent)'
-        : 'var(--color-primary-dark)';
+      toastEl.style.background = isError ? 'var(--color-accent)' : 'var(--color-primary-dark)';
       toastEl.classList.add('is-visible');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function () {
@@ -568,8 +441,16 @@
       }, 3200);
     }
 
-    /* ── Авторизация ── */
-    // Сохраняем сессию в sessionStorage — не нужно вводить пароль после F5
+    /* ── Утилита: экранирование HTML ── */
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ── Авторизация (сессия в sessionStorage — не вводить пароль после F5) ── */
     function isAuthenticated() {
       return sessionStorage.getItem('admin_auth') === '1';
     }
@@ -577,13 +458,10 @@
     function enterAdmin() {
       gateEl.hidden = true;
       uiEl.hidden   = false;
-      renderAdminPlaces();
       renderAdminPeople();
     }
 
-    if (isAuthenticated()) {
-      enterAdmin();
-    }
+    if (isAuthenticated()) enterAdmin();
 
     gateForm.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -599,54 +477,8 @@
     });
 
     /* ================================================================
-     * РЕНДЕР СПИСКОВ: места и люди
+     * РЕНДЕР СПИСКА ЛЮДЕЙ
      * ============================================================== */
-
-    function renderAdminPlaces() {
-      var list   = document.getElementById('admin-places-list');
-      var places = Store.getPlaces();
-      if (!places.length) {
-        list.innerHTML = '<li class="admin-empty">Нет ни одного места</li>';
-        return;
-      }
-      list.innerHTML = places.map(function (place) {
-        var cat = CATEGORIES[place.category] || {};
-        return (
-          '<li class="admin-list-item">' +
-          '<div class="admin-list-item__info">' +
-          '<div class="admin-list-item__name" title="' + escHtml(place.name) + '">' +
-            escHtml(place.name) +
-          '</div>' +
-          '<div class="admin-list-item__meta">' +
-            escHtml(cat.label || place.category) + ' · ' +
-            escHtml(String(place.year || '')) + ' · ' +
-            escHtml(place.coords ? place.coords.join(', ') : '') +
-          '</div>' +
-          '</div>' +
-          '<button class="btn btn--danger" type="button"' +
-          ' data-delete-place="' + escHtml(place.id) + '">' +
-          'Удалить</button>' +
-          '</li>'
-        );
-      }).join('');
-
-      // Делегирование: один обработчик на весь список
-      list.addEventListener('click', handleDeletePlace);
-    }
-
-    // Слушатель добавляем один раз — но renderAdminPlaces пересоздаёт innerHTML,
-    // поэтому используем removeEventListener + переменную-ссылку.
-    function handleDeletePlace(e) {
-      var btn = e.target.closest('[data-delete-place]');
-      if (!btn) return;
-      var id   = btn.dataset.deletePlace;
-      var name = (Store.getPlaces().find(function(p){ return p.id === id; }) || {}).name || id;
-      if (confirm('Удалить место «' + name + '»?\nОтменить это действие нельзя.')) {
-        Store.deletePlace(id);
-        showToast('Место удалено: ' + name);
-      }
-    }
-
     function renderAdminPeople() {
       var list   = document.getElementById('admin-people-list');
       var people = Store.getPeople();
@@ -667,48 +499,30 @@
           '</div>' +
           '</div>' +
           '<button class="btn btn--danger" type="button"' +
-          ' data-delete-person="' + escHtml(person.id) + '">' +
-          'Удалить</button>' +
+          ' data-delete-person="' + escHtml(person.id) + '">Удалить</button>' +
           '</li>'
         );
       }).join('');
-
-      list.addEventListener('click', handleDeletePerson);
     }
 
-    function handleDeletePerson(e) {
+    // Делегированное удаление человека (слушатель добавлен один раз)
+    document.getElementById('admin-people-list').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-delete-person]');
       if (!btn) return;
       var id   = btn.dataset.deletePerson;
-      var name = (Store.getPeople().find(function(p){ return p.id === id; }) || {}).name || id;
+      var name = (Store.getPeople().find(function (p) { return p.id === id; }) || {}).name || id;
       if (confirm('Удалить человека «' + name + '»?\nОтменить это действие нельзя.')) {
         Store.deletePerson(id);
         showToast('Удалено: ' + name);
       }
-    }
+    });
 
-    // Перерисовываем списки при каждом изменении Store
-    Store.onPlacesChange(renderAdminPlaces);
+    // Перерисовываем список при любом изменении Store
     Store.onPeopleChange(renderAdminPeople);
 
     /* ================================================================
-     * УТИЛИТА: экранирование HTML
+     * ВАЛИДАЦИЯ ПОЛЕЙ
      * ============================================================== */
-    function escHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    /* ================================================================
-     * ФОРМА «ДОБАВИТЬ МЕСТО»
-     * Валидация: обязательные поля, координаты — числа в диапазоне
-     * для Архангельска (lat 60–70, lng 30–55).
-     * ============================================================== */
-
-    /** Показывает ошибку под полем и помечает поле красным. */
     function fieldError(inputId, errId, message) {
       var inp = document.getElementById(inputId);
       var err = document.getElementById(errId);
@@ -724,70 +538,9 @@
       return true;
     }
 
-    document.getElementById('form-place').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var valid = true;
-
-      var name  = document.getElementById('pl-name').value.trim();
-      var lat   = parseFloat(document.getElementById('pl-lat').value);
-      var lng   = parseFloat(document.getElementById('pl-lng').value);
-      var cat   = document.getElementById('pl-cat').value;
-      var year  = parseInt(document.getElementById('pl-year').value, 10) || 0;
-      var addr  = document.getElementById('pl-address').value.trim();
-      var img   = document.getElementById('pl-img').value.trim();
-      var short = document.getElementById('pl-short').value.trim();
-      var full  = document.getElementById('pl-full').value.trim();
-      var fact  = document.getElementById('pl-fact').value.trim();
-
-      // Валидация
-      if (!name)  { fieldError('pl-name',  'pl-name-err',  'Введите название'); valid = false; }
-      else         { fieldOk('pl-name',  'pl-name-err'); }
-
-      if (isNaN(lat) || lat < 60 || lat > 70) {
-        fieldError('pl-lat', 'pl-lat-err', 'Широта для Архангельска: 60–70'); valid = false;
-      } else { fieldOk('pl-lat', 'pl-lat-err'); }
-
-      if (isNaN(lng) || lng < 30 || lng > 55) {
-        fieldError('pl-lng', 'pl-lng-err', 'Долгота для Архангельска: 30–55'); valid = false;
-      } else { fieldOk('pl-lng', 'pl-lng-err'); }
-
-      if (!short) { fieldError('pl-short', 'pl-short-err', 'Введите краткое описание'); valid = false; }
-      else         { fieldOk('pl-short', 'pl-short-err'); }
-
-      if (!full)  { fieldError('pl-full',  'pl-full-err',  'Введите полное описание'); valid = false; }
-      else         { fieldOk('pl-full',  'pl-full-err'); }
-
-      if (!fact)  { fieldError('pl-fact',  'pl-fact-err',  'Введите исторический факт'); valid = false; }
-      else         { fieldOk('pl-fact',  'pl-fact-err'); }
-
-      if (!valid) return;
-
-      // Генерируем уникальный id на основе временной метки
-      var newId = 'place_' + Date.now();
-
-      // Формируем объект места (структура как в data.js)
-      var place = {
-        id: newId,
-        name: name,
-        coords: [lat, lng],
-        category: cat,
-        year: year || new Date().getFullYear(),
-        address: addr || '',
-        images: img ? [{ src: img, alt: name }] : [],
-        shortDesc: short,
-        fullDesc:  full,
-        fact:      fact,
-      };
-
-      Store.addPlace(place);
-      this.reset(); // сброс формы
-      showToast('Место добавлено: ' + name);
-    });
-
     /* ================================================================
      * ФОРМА «ДОБАВИТЬ ЧЕЛОВЕКА»
      * ============================================================== */
-
     document.getElementById('form-person').addEventListener('submit', function (e) {
       e.preventDefault();
       var valid = true;
@@ -799,27 +552,25 @@
       var text  = document.getElementById('pe-text').value.trim();
       var bio   = document.getElementById('pe-bio').value.trim();
 
-      if (!name)  { fieldError('pe-name',  'pe-name-err',  'Введите имя'); valid = false; }
-      else         { fieldOk('pe-name',  'pe-name-err'); }
+      if (!name) { fieldError('pe-name', 'pe-name-err', 'Введите имя'); valid = false; }
+      else        { fieldOk('pe-name', 'pe-name-err'); }
 
-      if (!role)  { fieldError('pe-role',  'pe-role-err',  'Введите роль/должность'); valid = false; }
-      else         { fieldOk('pe-role',  'pe-role-err'); }
+      if (!role) { fieldError('pe-role', 'pe-role-err', 'Введите роль/должность'); valid = false; }
+      else        { fieldOk('pe-role', 'pe-role-err'); }
 
-      if (!text)  { fieldError('pe-text',  'pe-text-err',  'Введите краткое описание'); valid = false; }
-      else         { fieldOk('pe-text',  'pe-text-err'); }
+      if (!text) { fieldError('pe-text', 'pe-text-err', 'Введите краткое описание'); valid = false; }
+      else        { fieldOk('pe-text', 'pe-text-err'); }
 
       if (!valid) return;
 
-      var newId = 'person_' + Date.now();
-
       var person = {
-        id:      newId,
+        id:      'person_' + Date.now(),
         name:    name,
         years:   years,
         role:    role,
         photo:   photo ? { src: photo, alt: name } : null,
         text:    text,
-        fullBio: bio || text, // если биография не заполнена — берём краткое описание
+        fullBio: bio || text, // если биография пустая — берём краткое описание
       };
 
       Store.addPerson(person);
@@ -828,8 +579,7 @@
     });
 
     /* ================================================================
-     * ЭКСПОРТ JSON
-     * Создаёт Blob и программно кликает по <a download> для скачивания.
+     * ЭКСПОРТ JSON — Blob + программный клик по <a download>
      * ============================================================== */
     document.getElementById('btn-export').addEventListener('click', function () {
       var json = Store.exportJSON();
@@ -837,7 +587,7 @@
       var url  = URL.createObjectURL(blob);
       var a    = document.createElement('a');
       a.href     = url;
-      a.download = 'arkhangelsk-memory-data.json';
+      a.download = 'arkhangelsk-people-data.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -846,9 +596,7 @@
     });
 
     /* ================================================================
-     * ИМПОРТ JSON
-     * Скрытый <input type="file"> открывается по нажатию кнопки.
-     * FileReader читает файл и передаёт в Store.importJSON().
+     * ИМПОРТ JSON — FileReader → Store.importJSON
      * ============================================================== */
     document.getElementById('btn-import-trigger').addEventListener('click', function () {
       document.getElementById('import-file').click();
@@ -866,22 +614,18 @@
           showToast('Ошибка импорта: ' + err.message, true);
         }
       };
-      reader.onerror = function () {
-        showToast('Не удалось прочитать файл', true);
-      };
+      reader.onerror = function () { showToast('Не удалось прочитать файл', true); };
       reader.readAsText(file, 'utf-8');
-      // Сбрасываем value, чтобы можно было повторно выбрать тот же файл
-      e.target.value = '';
+      e.target.value = ''; // позволяет повторно выбрать тот же файл
     });
 
     /* ================================================================
      * СБРОС К ИСХОДНЫМ ДАННЫМ
-     * Удаляет localStorage и восстанавливает данные из data.js.
      * ============================================================== */
     document.getElementById('btn-reset').addEventListener('click', function () {
       if (confirm(
         'Сбросить ВСЕ изменения к исходным данным из data.js?\n\n' +
-        'Это удалит все добавленные места и людей, которые не были экспортированы.'
+        'Это удалит всех добавленных людей, которые не были экспортированы.'
       )) {
         Store.resetToDefaults();
         showToast('Данные сброшены к исходным');
