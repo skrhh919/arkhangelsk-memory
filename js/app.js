@@ -5,7 +5,7 @@
  *   • ВАНИЛЬНЫЙ JavaScript (ES6+) — вся смысловая логика:
  *       инициализация карты Leaflet, метки и попапы, рендер карточек людей,
  *       модальные окна, overlay «Показать всех», хронология, доступность.
- *   • Leaflet (CDN) — интерактивная карта с подложкой CARTO Voyager.
+ *   • Leaflet (CDN) — интерактивная карта с тёмной подложкой CARTO Dark Matter.
  *   • jQuery + Slick — ТОЛЬКО для карусели в секции «Люди войны».
  *   • Store (store.js) — единый источник данных (localStorage).
  *
@@ -91,32 +91,38 @@
   /* ===================================================================
    * КАРТА LEAFLET + ПОДЛОЖКА CARTO VOYAGER
    *
-   * buildPlacePopup(place) — HTML попапа: фото + название + краткое описание.
+   * buildPlaceContent(place) — HTML модалки: крупное фото + название + полное описание.
    * renderMarkers()        — пересоздаёт метки из Store.getPlaces().
    * initMap()              — инициализация карты и слоёв.
    * ================================================================= */
 
-  /** HTML-содержимое попапа метки (оформлено под палитру сайта). */
-  function buildPlacePopup(place) {
+  /**
+   * HTML содержимого БОЛЬШОЙ модалки места (тот же универсальный #modal,
+   * что и для людей): крупное фото + название/год + полное описание.
+   */
+  function buildPlaceContent(place) {
     var photo = place.photo || null;
     var src   = (photo && photo.src) ? photo.src : placeholderImage(place.name);
     var alt   = (photo && photo.alt) ? photo.alt : place.name;
     var fallback = placeholderImage(place.name);
 
     return (
-      '<div class="place-popup">' +
-      '<img class="place-popup__photo"' +
+      '<img class="place-modal__photo"' +
       ' src="' + escapeHtml(src) + '"' +
       ' alt="' + escapeHtml(alt) + '"' +
       ' onerror="this.onerror=null;this.src=\'' + fallback + '\'">' +
-      '<div class="place-popup__body">' +
-      '<h3 class="place-popup__title">' + escapeHtml(place.name) +
-        (place.year ? ' <span class="place-popup__year">' + escapeHtml(String(place.year)) + '</span>' : '') +
-      '</h3>' +
-      '<p class="place-popup__desc">' + escapeHtml(place.shortDesc || '') + '</p>' +
-      '</div>' +
+      '<div class="place-modal__body">' +
+      '<h2 id="modal-title" class="place-modal__title">' + escapeHtml(place.name) +
+        (place.year ? ' <span class="place-modal__year">' + escapeHtml(String(place.year)) + ' г.</span>' : '') +
+      '</h2>' +
+      '<p class="place-modal__desc">' + escapeHtml(place.fullDesc || place.shortDesc || '') + '</p>' +
       '</div>'
     );
+  }
+
+  /** Открыть большую модалку места (вызывается по клику на метку). */
+  function openPlaceModal(place) {
+    Modal.open(buildPlaceContent(place));
   }
 
   /**
@@ -129,15 +135,15 @@
     Store.getPlaces().forEach(function (place) {
       if (!place.coords) return;
       var marker = L.marker(place.coords);
-      marker.bindPopup(buildPlacePopup(place), {
-        maxWidth: 260,
-        className: 'place-popup-wrap',
-      });
+      // Короткая подпись-tooltip с названием при наведении (не попап)
+      marker.bindTooltip(escapeHtml(place.name), { direction: 'top', offset: [0, -8] });
+      // Клик по метке → БОЛЬШАЯ универсальная модалка (не маленький попап Leaflet)
+      marker.on('click', function () { openPlaceModal(place); });
       placesLayer.addLayer(marker);
     });
   }
 
-  /** Инициализация карты Leaflet с подложкой CARTO Voyager. */
+  /** Инициализация карты Leaflet с тёмной подложкой CARTO Dark Matter. */
   function initMap() {
     if (!window.L || !els.mapEl) {
       console.warn('Leaflet не загружен — карта не инициализирована.');
@@ -155,9 +161,9 @@
 
     map = L.map(els.mapEl, { scrollWheelZoom: true }).setView(CITY_CENTER, CITY_ZOOM);
 
-    // Подложка CARTO Voyager (бесплатно, без ключа). Атрибуция обязательна.
+    // Подложка CARTO Dark Matter (тёмная, бесплатно, без ключа). Атрибуция обязательна.
     L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png',
       {
         subdomains: 'abcd',
         maxZoom: 20,

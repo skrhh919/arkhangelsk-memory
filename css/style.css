@@ -66,14 +66,14 @@
   --shadow-lg: 0 14px 36px rgba(40, 35, 25, 0.18);
 
   /* --- Карта Leaflet --- */
-  /* Высота карты на десктопе задаётся flex-цепочкой секции (см. .map).
-     Для мобильных используется явная высота ниже. */
-  --map-h-mobile: 70dvh;
+  /* Высота карты задаётся flex-цепочкой секции (.map-section → .container → .map),
+     ровно один экран минус шапка — и на десктопе, и на мобильных. */
 
   /* --- Карточки людей (фиксированный размер — 3 зоны) --- */
-  --person-card-photo-h:  140px;  /* зона 1: высота фото */
+  /* Фото — КВАДРАТНОЕ (aspect-ratio: 1/1), его высота = ширине карточки.
+     Header и body фиксированы → все карточки одинаковой высоты (при равной ширине). */
   --person-card-header-h:  80px;  /* зона 2: ФИО (2 строки) + роль (1 строка) */
-  --person-card-h:        340px;  /* ИТОГО: photo(140) + header(80) + body(120) */
+  --person-card-body-h:   104px;  /* зона 3: годы + описание (3 строки) */
 
   /* --- Модальное окно --- */
   --modal-max-w: 720px;
@@ -318,36 +318,20 @@ a:hover { text-decoration: underline; }
 }
 
 /* -------------------------------------------------------------------------
-   ПОПАП метки (оформление под палитру сайта поверх стилей Leaflet)
+   TOOLTIP метки при наведении (короткая подпись с названием).
+   Информация о месте открывается в БОЛЬШОЙ модалке (.place-modal__*).
    ------------------------------------------------------------------------- */
-.leaflet-popup-content-wrapper {
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  box-shadow: var(--shadow-md);
+.leaflet-tooltip {
+  background: var(--color-primary-dark);
+  color: var(--color-text-invert);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: var(--fs-300);
+  box-shadow: var(--shadow-sm);
+  padding: 4px 8px;
 }
-.leaflet-popup-content { margin: 0; width: 220px !important; }
-.leaflet-popup-tip { background: var(--color-surface); }
-
-.place-popup { font-family: var(--font-base); }
-.place-popup__photo {
-  width: 100%;
-  height: 132px;
-  object-fit: cover;
-  display: block;
-  background: var(--color-surface-2);
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-}
-.place-popup__body { padding: var(--space-3) var(--space-3) var(--space-2); }
-.place-popup__title {
-  font-size: var(--fs-500);
-  font-family: var(--font-head);
-  color: var(--color-primary-dark);
-  margin: 0 0 var(--space-1);
-  line-height: var(--lh-tight);
-}
-.place-popup__year { font-size: var(--fs-300); color: var(--color-accent); font-weight: 400; }
-.place-popup__desc { font-size: var(--fs-300); color: var(--color-text-muted); margin: 0; }
+.leaflet-tooltip-top::before { border-top-color: var(--color-primary-dark); }
 
 /* =========================================================================
    МОДАЛЬНОЕ ОКНО (универсальное: место + «О проекте» + человек)
@@ -448,6 +432,25 @@ a:hover { text-decoration: underline; }
 .person-modal__meta strong { color: var(--color-accent); }
 .person-modal__bio { margin: 0; line-height: var(--lh-base); }
 
+/* --- Содержимое БОЛЬШОЙ модалки места (клик по метке на карте) --- */
+.place-modal__photo {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  display: block;
+  background: var(--color-surface-2);
+  border-radius: var(--modal-radius) var(--modal-radius) 0 0;
+}
+.place-modal__body { padding: var(--space-5) var(--space-6) var(--space-6); }
+.place-modal__title {
+  font-size: var(--fs-700);
+  color: var(--color-primary-dark);
+  margin: 0 0 var(--space-3);
+  line-height: var(--lh-tight);
+}
+.place-modal__year { font-size: var(--fs-400); color: var(--color-accent); font-weight: 400; }
+.place-modal__desc { margin: 0; line-height: var(--lh-base); }
+
 /* =========================================================================
    ╔══════════════════════════════════════════════════════╗
    ║   СЕКЦИЯ «ЛЮДИ ВОЙНЫ» — РОВНО ОДИН ЭКРАН (100vh)    ║
@@ -474,6 +477,9 @@ a:hover { text-decoration: underline; }
 
 /* Слайдер-карусель: небольшие боковые отступы для стрелок Slick */
 .people__carousel { margin-inline: var(--space-6); }
+/* Равная высота слайдов: карточки одинаковой высоты при квадратном фото */
+.people__carousel .slick-track { display: flex; }
+.people__carousel .slick-slide { height: auto; }
 
 /* Блок с кнопкой «Показать всех» — под карусель */
 .people__footer {
@@ -482,18 +488,18 @@ a:hover { text-decoration: underline; }
 }
 
 /* =========================================================================
-   КАРТОЧКИ ЛЮДЕЙ — ФИКСИРОВАННЫЙ РАЗМЕР (--person-card-h)
-   Содержимое: декоративная полоса + ФИО + роль + годы + 3-line-clamp текст.
-   Высота всегда одинакова благодаря:
-     1) height: var(--person-card-h) на карточке;
-     2) -webkit-line-clamp: 3 на описании.
+   КАРТОЧКИ ЛЮДЕЙ — ОДИНАКОВЫЙ РАЗМЕР
+   Содержимое: КВАДРАТНОЕ фото + ФИО + роль + годы + 3-line-clamp текст.
+   Высота одинакова благодаря:
+     1) квадратному фото (aspect-ratio: 1/1) при равной ширине карточек;
+     2) фиксированным высотам зон header и body;
+     3) -webkit-line-clamp на имени/роли/описании.
    ========================================================================= */
-.person-slide { padding: var(--space-2) var(--space-3); }
+.person-slide { padding: var(--space-2) var(--space-3); height: auto; }
 
 /* =======================================================================
-   КАРТОЧКА ЧЕЛОВЕКА — три зоны фиксированной высоты
+   КАРТОЧКА ЧЕЛОВЕКА — квадратное фото + две зоны фиксированной высоты.
    Карточка — <button> для клавиатурной доступности.
-   height: var(--person-card-h) строго одинакова у всех карточек.
    overflow: hidden гарантирует, что контент не выходит за пределы.
    ======================================================================= */
 .person-card {
@@ -506,7 +512,8 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   overflow: hidden;
-  height: var(--person-card-h);    /* ФИКСИРОВАННАЯ высота — у всех одинакова */
+  /* Высота = квадратное фото (= ширина) + фикс. header + фикс. body.
+     При равной ширине карточек (карусель/сетка) высоты строго одинаковы. */
   display: flex;
   flex-direction: column;
   cursor: pointer;
@@ -519,17 +526,20 @@ a:hover { text-decoration: underline; }
 }
 
 /* -----------------------------------------------------------------------
-   ЗОНА 1: Фото с фиксированной высотой и object-fit: cover.
-   При отсутствии файла onerror подставляет SVG-плейсхолдер (JS).
+   ЗОНА 1: КВАДРАТНОЕ фото (aspect-ratio: 1/1) с object-fit: cover.
+   Высота фото = ширине карточки; одинакова для всех карточек одного вида
+   (карусель и сетка «Показать всех»). При отсутствии файла — плейсхолдер.
    ----------------------------------------------------------------------- */
 .person-card__photo-wrap {
-  flex: 0 0 var(--person-card-photo-h);
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 1 / 1;          /* квадрат */
   overflow: hidden;
   background: var(--color-surface-2);
 }
 .person-card__photo {
   width: 100%;
-  height: var(--person-card-photo-h);
+  height: 100%;
   object-fit: cover;
   object-position: top center;  /* портрет — голова сверху */
   display: block;
@@ -583,8 +593,8 @@ a:hover { text-decoration: underline; }
    Описание — ровно 3 строки (-webkit-line-clamp: 3).
    ----------------------------------------------------------------------- */
 .person-card__body {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 var(--person-card-body-h);  /* фиксированная высота нижней зоны */
+  height: var(--person-card-body-h);
   overflow: hidden;
   padding: var(--space-2) var(--space-3) var(--space-2);
   display: flex;
@@ -691,21 +701,41 @@ a:hover { text-decoration: underline; }
   gap: var(--space-4);
   max-width: var(--container-max);
   margin-inline: auto;
+  align-items: start;   /* карточки сохраняют натуральную высоту (квадрат + фикс. зоны) */
 }
 
 /* =========================================================================
-   ХРОНОЛОГИЯ — ТАЙМЛАЙН
+   ХРОНОЛОГИЯ — ТАЙМЛАЙН (РОВНО ОДИН ЭКРАН, внутренняя прокрутка списка)
+   Высота секции = экран минус шапка; если события не помещаются — скролл
+   внутри .timeline__list, сама секция не растягивается.
    ========================================================================= */
 .timeline {
   background: var(--color-bg);
-  padding-block: var(--space-7);
+  height: calc(100vh - var(--header-h));
+  height: calc(100dvh - var(--header-h));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
+.timeline > .container {
+  flex: 1 1 auto;
+  min-height: 0;        /* разрешает внутренний скролл */
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-6);
+}
+.timeline .section-head { flex: 0 0 auto; }
 .timeline__list {
   list-style: none;
   margin: 0 auto;
-  padding: 0;
+  padding: 0 var(--space-2) 0 0;
   max-width: 820px;
+  width: 100%;
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;     /* прокрутка внутри секции */
+  scrollbar-width: thin;
 }
 .timeline__list::before {
   content: '';
@@ -775,9 +805,8 @@ a:hover { text-decoration: underline; }
   :root {
     --fs-800: 1.75rem;
     --fs-700: 1.375rem;
-    --person-card-photo-h: 110px;
     --person-card-header-h: 72px;
-    --person-card-h: 290px;  /* photo(110) + header(72) + body(108) */
+    --person-card-body-h: 96px;
   }
 
   /* Бургер-меню */
@@ -800,10 +829,8 @@ a:hover { text-decoration: underline; }
   .site-nav__list a { display: block; padding-block: var(--space-3); }
   .site-nav__about { width: 100%; margin-block: var(--space-3); }
 
-  /* Карта на мобильных: секция авто-высоты, карте — явная высота */
-  .map-section { height: auto; }
-  .map-section > .container { display: block; }
-  .map { height: var(--map-h-mobile); }
+  /* Карта на мобильных остаётся ровно в один экран (100dvh) — flex-цепочка
+     из десктопных правил .map-section/.container/.map работает и здесь. */
 
   /* Люди: на мобильных убираем фиксированную высоту, но оставляем тёмный фон */
   .people {
