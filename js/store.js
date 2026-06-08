@@ -1,187 +1,60 @@
 /**
- * store.js — единый модуль данных (места + люди) с сохранением в localStorage.
+ * store.js — асинхронный клиент локального REST API (Express + SQLite).
  *
- * ПРИНЦИП РАБОТЫ:
- *   1. При первом открытии (или после сброса) берёт данные-«семена» из data.js
- *      (глобальные массивы PLACES, PEOPLE).
- *   2. После любого изменения (add/delete/import) сразу сохраняет в localStorage.
- *   3. Следующий вызов getPlaces()/getPeople() читает из localStorage.
- *   4. Подписчики (app.js, admin.html) регистрируются через onPlacesChange /
- *      onPeopleChange и автоматически получают уведомление при изменении.
+ * Что делает: заменяет прежнее хранилище в localStorage. Каждый метод делает
+ * fetch к эндпоинту /api/* и возвращает Promise с данными (или бросает ошибку,
+ * если сервер недоступен / ответил не-2xx). Имена методов сохранены, поэтому
+ * вызывающий код почти не меняется — только переходит на async/await.
  *
- * ЭКСПОРТ/ИМПОРТ:
- *   localStorage привязан к конкретному браузеру. Для переноса данных на другой
- *   компьютер используйте exportJSON / importJSON (admin.html).
+ * Эндпоинты (их реализует server/server.js):
+ *   GET    /api/places            GET    /api/people
+ *   POST   /api/places            POST   /api/people
+ *   DELETE /api/places/:id        DELETE /api/people/:id
  *
- * Объявлен как глобальная переменная (без ES-модулей).
+ * Используется и сайтом (app.js), и админкой (admin.js). Без зависимостей.
  */
 var Store = (function () {
   'use strict';
 
-  /* Ключи хранилища (версионированы — _v1). */
-  var KEYS = {
-    places: 'arkhdb_places_v1',
-    people: 'arkhdb_people_v1',
-  };
+  var BASE = '/api'; // фронт и API на одном адресе (localhost:3000) → без CORS
 
-  /* Списки подписчиков. */
-  var placesListeners = [];
-  var peopleListeners = [];
-
-  /* ===================================================================
-   * ВНУТРЕННИЕ УТИЛИТЫ
-   * ================================================================= */
-
-  function deepClone(obj) {
-    return JSON.parse(JSON.stringify(obj));
-  }
-
-  /** Читает данные из localStorage; при ошибке — копия семян из data.js. */
-  function readStorage(key, fallback) {
+  /* req — общий помощник: делает fetch, проверяет статус, парсит JSON.
+     При ошибке формирует понятное сообщение (текст из тела { error } или код). */
+  async function req(url, opts) {
+    var res;
     try {
-      var raw = localStorage.getItem(key);
-      if (raw !== null) return JSON.parse(raw);
+      res = await fetch(BASE + url, opts);
     } catch (e) {
-      console.warn('Store: ошибка чтения из localStorage:', e);
+      // Сеть недоступна / сервер не запущен
+      throw new Error('Сервер недоступен. Запущен ли бэкенд (node server/server.js)?');
     }
-    return deepClone(fallback);
-  }
-
-  /** Сохраняет данные в localStorage (ошибки не бросает, только логирует). */
-  function writeStorage(key, data) {
-    try {
-      localStorage.setItem(key, JSON.stringify(data));
-    } catch (e) {
-      console.warn('Store: ошибка записи в localStorage:', e);
+    if (!res.ok) {
+      var msg = 'Сервер вернул ошибку ' + res.status;
+      try { var j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
+      throw new Error(msg);
     }
+    if (res.status === 204) return null;     // DELETE без тела
+    return res.json();
   }
 
-  /** Оповещает подписчиков актуальным массивом. */
-  function notify(listeners, data) {
-    listeners.forEach(function (fn) {
-      try { fn(data); } catch (e) { console.error('Store listener error:', e); }
-    });
+  /* jsonBody — опции для POST с JSON-телом. */
+  function jsonBody(obj) {
+    return {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(obj),
+    };
   }
 
-  /* ===================================================================
-   * МЕСТА
-   * ================================================================= */
-
-  /** Возвращает актуальный список мест (из localStorage или из data.js). */
-  function getPlaces() {
-    return readStorage(KEYS.places, PLACES);
-  }
-
-  /** Добавляет место, сохраняет и уведомляет подписчиков. */
-  function addPlace(place) {
-    var list = getPlaces();
-    list.push(place);
-    writeStorage(KEYS.places, list);
-    notify(placesListeners, list);
-  }
-
-  /** Удаляет место по id, сохраняет и уведомляет подписчиков. */
-  function deletePlace(id) {
-    var list = getPlaces().filter(function (p) { return p.id !== id; });
-    writeStorage(KEYS.places, list);
-    notify(placesListeners, list);
-  }
-
-  /** Подписка на изменения списка мест: fn(newPlacesArray). */
-  function onPlacesChange(fn) {
-    placesListeners.push(fn);
-  }
-
-  /* ===================================================================
-   * ЛЮДИ
-   * ================================================================= */
-
-  /** Возвращает актуальный список людей. */
-  function getPeople() {
-    return readStorage(KEYS.people, PEOPLE);
-  }
-
-  /** Добавляет человека, сохраняет и уведомляет подписчиков. */
-  function addPerson(person) {
-    var list = getPeople();
-    list.push(person);
-    writeStorage(KEYS.people, list);
-    notify(peopleListeners, list);
-  }
-
-  /** Удаляет человека по id. */
-  function deletePerson(id) {
-    var list = getPeople().filter(function (p) { return p.id !== id; });
-    writeStorage(KEYS.people, list);
-    notify(peopleListeners, list);
-  }
-
-  /** Подписка на изменения списка людей: fn(newPeopleArray). */
-  function onPeopleChange(fn) {
-    peopleListeners.push(fn);
-  }
-
-  /* ===================================================================
-   * ЭКСПОРТ / ИМПОРТ / СБРОС
-   * ================================================================= */
-
-  /**
-   * Экспортирует текущие данные в строку JSON (для скачивания из admin.html).
-   * @returns {string} JSON-строка { places: [...], people: [...] }
-   */
-  function exportJSON() {
-    return JSON.stringify(
-      { places: getPlaces(), people: getPeople() },
-      null,
-      2
-    );
-  }
-
-  /**
-   * Импортирует данные из JSON-строки. Применяет те ключи, что есть в файле.
-   * @param {string} jsonStr — { places: [...], people: [...] }
-   * @throws {Error} при невалидном JSON или неверной структуре
-   */
-  function importJSON(jsonStr) {
-    var data;
-    try {
-      data = JSON.parse(jsonStr);
-    } catch (e) {
-      throw new Error('Невалидный JSON: ' + e.message);
-    }
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
-      throw new Error('Неверный формат: ожидается объект { places, people }');
-    }
-    if (Array.isArray(data.places)) {
-      writeStorage(KEYS.places, data.places);
-      notify(placesListeners, data.places);
-    }
-    if (Array.isArray(data.people)) {
-      writeStorage(KEYS.people, data.people);
-      notify(peopleListeners, data.people);
-    }
-  }
-
-  /** Сбрасывает данные к исходным (из data.js) и уведомляет подписчиков. */
-  function resetToDefaults() {
-    localStorage.removeItem(KEYS.places);
-    localStorage.removeItem(KEYS.people);
-    notify(placesListeners, deepClone(PLACES));
-    notify(peopleListeners, deepClone(PEOPLE));
-  }
-
-  /* Публичный интерфейс */
+  /* Публичный API (все методы возвращают Promise). */
   return {
-    getPlaces:       getPlaces,
-    addPlace:        addPlace,
-    deletePlace:     deletePlace,
-    onPlacesChange:  onPlacesChange,
-    getPeople:       getPeople,
-    addPerson:       addPerson,
-    deletePerson:    deletePerson,
-    onPeopleChange:  onPeopleChange,
-    exportJSON:      exportJSON,
-    importJSON:      importJSON,
-    resetToDefaults: resetToDefaults,
+    // Места
+    getPlaces:    function ()   { return req('/places'); },
+    addPlace:     function (p)  { return req('/places', jsonBody(p)); },
+    deletePlace:  function (id) { return req('/places/' + encodeURIComponent(id), { method: 'DELETE' }); },
+    // Люди
+    getPeople:    function ()   { return req('/people'); },
+    addPerson:    function (p)  { return req('/people', jsonBody(p)); },
+    deletePerson: function (id) { return req('/people/' + encodeURIComponent(id), { method: 'DELETE' }); },
   };
 })();

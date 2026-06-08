@@ -265,15 +265,17 @@
     1) Leaflet — библиотека интерактивной карты (подложка CARTO Voyager);
     2) jQuery — зависимость для Slick;
     3) Slick — карусель в секции «Люди войны»;
-    4) data.js — данные (PLACES, PEOPLE, TIMELINE);
-    5) store.js — хранилище мест и людей (localStorage);
-    6) app.js — основная логика на ванильном JS (в т.ч. инициализация карты).
+    4) utils.js — общие помощники (escapeHtml, placeholderImage);
+    5) data.js — массив TIMELINE для хронологии (места/люди берутся с сервера);
+    6) store.js — асинхронный клиент REST API (Express + SQLite);
+    7) app.js — основная логика: карта, карусель, модалки (данные с сервера).
   -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick.min.js"></script>
 
-  <!-- Данные и логика проекта (store.js — ПОСЛЕ data.js и ДО app.js) -->
+  <!-- Помощники, данные хронологии и логика проекта -->
+  <script src="js/utils.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
   <script src="js/app.js"></script>

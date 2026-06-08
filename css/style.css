@@ -29,6 +29,7 @@
   --color-text-muted: #6b6457;
   --color-text-invert: #f6f3ec;
   --color-text-invert-soft: #d8d2c4;
+  --header-btn-text: #ffffff;     /* текст кнопки в шапке («О проекте») — белый */
 
   /* --- Типографика --- */
   --font-base: 'Georgia', 'Times New Roman', serif;
@@ -77,6 +78,7 @@
 
   /* --- Модальное окно --- */
   --modal-max-w: 720px;
+  --modal-photo-size: 340px;      /* сторона квадратного фото в модалках места/человека */
   --modal-radius: var(--radius-lg);
   --color-overlay: rgba(20, 26, 18, 0.62);
   --modal-transition: 240ms ease;
@@ -215,7 +217,7 @@ a:hover { text-decoration: underline; }
 .site-nav__about {
   font-family: var(--font-ui);
   font-size: var(--fs-400);
-  color: var(--color-primary-dark);
+  color: var(--header-btn-text);   /* белый текст */
   background: var(--color-gold);
   border: 0;
   border-radius: var(--radius-pill);
@@ -272,6 +274,20 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius-pill);
 }
 .section-head__subtitle { color: var(--color-text-muted); margin: 0; }
+
+/* Сообщение об ошибке загрузки данных с сервера (вместо «молчаливой» ошибки) */
+.data-error {
+  margin: var(--space-4) auto 0;
+  max-width: 640px;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: var(--fs-300);
+  color: var(--color-accent);
+  background: #fdf5f5;
+  border: 1px solid #e8c0c0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+}
 
 /* =========================================================================
    СЕКЦИЯ «КАРТА ПАМЯТИ» — карта Leaflet на весь экран
@@ -408,12 +424,15 @@ a:hover { text-decoration: underline; }
 
 /* --- Детальная карточка человека в модалке --- */
 .person-modal__photo {
+  display: block;
   width: 100%;
-  height: 280px;
+  max-width: var(--modal-photo-size);
+  aspect-ratio: 1 / 1;          /* КВАДРАТ */
   object-fit: cover;
   object-position: top center;
+  margin: var(--space-6) auto 0; /* центрируем сверху */
+  border-radius: var(--radius-md);
   background: var(--color-surface-2);
-  border-radius: var(--modal-radius) var(--modal-radius) 0 0;
 }
 .person-modal__body {
   padding: var(--space-5) var(--space-6) var(--space-6);
@@ -434,14 +453,16 @@ a:hover { text-decoration: underline; }
 
 /* --- Содержимое БОЛЬШОЙ модалки места (клик по метке на карте) --- */
 .place-modal__photo {
-  width: 100%;
-  height: 300px;
-  object-fit: cover;
   display: block;
+  width: 100%;
+  max-width: var(--modal-photo-size);
+  aspect-ratio: 1 / 1;          /* КВАДРАТ */
+  object-fit: cover;
+  margin: var(--space-6) auto 0; /* центрируем сверху */
+  border-radius: var(--radius-md);
   background: var(--color-surface-2);
-  border-radius: var(--modal-radius) var(--modal-radius) 0 0;
 }
-.place-modal__body { padding: var(--space-5) var(--space-6) var(--space-6); }
+.place-modal__body { padding: var(--space-4) var(--space-6) var(--space-6); }
 .place-modal__title {
   font-size: var(--fs-700);
   color: var(--color-primary-dark);

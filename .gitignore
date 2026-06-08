@@ -1,0 +1,10 @@
+# Зависимости бэкенда
+server/node_modules/
+
+# Файл локальной базы данных SQLite (создаётся при запуске сервера)
+server/data.db
+server/data.db-wal
+server/data.db-shm
+
+# Системное
+.DS_Store
