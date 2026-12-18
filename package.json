@@ -1,0 +1,19 @@
+{
+  "name": "arkhangelsk-memory",
+  "version": "1.0.0",
+  "description": "Карта памяти Архангельска. Leaflet, OpenStreetMap и Express",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/app.js",
+    "setup:admin": "node server/setup-admin.js"
+  },
+  "dependencies": {
+    "express": "4.22.3",
+    "jquery": "3.7.1",
+    "leaflet": "1.9.4",
+    "slick-carousel": "1.8.1"
+  }
+}

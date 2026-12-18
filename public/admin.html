@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Панель управления — Архангельск 1941—1945</title>
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-body">
+
+  <header class="admin-header">
+    <div class="admin-header__brand">
+      <span>★</span> Панель управления
+      <span style="opacity:0.5;font-size:var(--fs-300);font-family:var(--font-ui)">
+        Архангельск 1941—1945
+      </span>
+    </div>
+    <a class="admin-header__back" href="index.html">← Вернуться на сайт</a>
+  </header>
+
+  <div class="admin-gate" id="admin-gate">
+    <div class="admin-gate__box">
+      <h1 class="admin-gate__title">Вход в панель</h1>
+      <form class="admin-form" id="gate-form" novalidate>
+        <div class="form-field">
+          <label for="gate-login">Логин</label>
+          <input type="text" id="gate-login" autocomplete="username" required />
+        </div>
+        <div class="form-field">
+          <label for="gate-password">Пароль</label>
+          <input type="password" id="gate-password" autocomplete="current-password"
+                 placeholder="Введите пароль" required />
+          <span class="form-error" id="gate-error" role="alert"></span>
+        </div>
+        <button class="btn btn--primary" type="submit">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-ui" hidden>
+    <div class="admin-main">
+      <button class="btn btn--edit admin-logout" type="button" id="admin-logout">Выйти</button>
+
+      <div class="admin-section">
+        <div class="admin-section__head">
+          <h2 class="admin-section__title">📍 Памятные места (метки на карте)</h2>
+        </div>
+        <div class="admin-section__body">
+          <form class="admin-form" id="form-place" novalidate>
+            <div class="form-field">
+              <label for="pl-name">Название <span class="req">*</span></label>
+              <input type="text" id="pl-name" placeholder="Монумент Победы" />
+              <span class="form-error" id="pl-name-err"></span>
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label for="pl-lat">Широта (lat) <span class="req">*</span></label>
+                <input type="number" id="pl-lat" step="0.000001" placeholder="64.543649" min="60" max="70" />
+                <span class="form-error" id="pl-lat-err"></span>
+              </div>
+              <div class="form-field">
+                <label for="pl-lng">Долгота (lng) <span class="req">*</span></label>
+                <input type="number" id="pl-lng" step="0.000001" placeholder="40.512266" min="30" max="55" />
+                <span class="form-error" id="pl-lng-err"></span>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label for="pl-year">Год открытия</label>
+                <input type="number" id="pl-year" placeholder="1969" min="1900" max="2100" />
+              </div>
+              <div class="form-field">
+                <label for="pl-photo">URL фотографии (необязательно)</label>
+                <input type="url" id="pl-photo" placeholder="https://... или assets/photo.jpg" />
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="pl-short">Краткое описание <span class="req">*</span>
+                <span style="font-weight:400;color:var(--color-text-muted)">(в модалке/попапе)</span>
+              </label>
+              <input type="text" id="pl-short" placeholder="Одно предложение" />
+              <span class="form-error" id="pl-short-err"></span>
+            </div>
+            <div class="form-field">
+              <label for="pl-full">Полное описание <span class="req">*</span></label>
+              <textarea id="pl-full" rows="3" placeholder="Подробный текст о месте"></textarea>
+              <span class="form-error" id="pl-full-err"></span>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn--primary" type="submit" id="pl-submit">+ Добавить место</button>
+              <button class="btn btn--ghost" type="button" id="pl-cancel" hidden>Отмена</button>
+            </div>
+          </form>
+
+          <h3 class="admin-list-title">Текущие места</h3>
+          <ul class="admin-list" id="admin-places-list"></ul>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <div class="admin-section__head">
+          <h2 class="admin-section__title">👤 Люди войны</h2>
+        </div>
+        <div class="admin-section__body">
+          <form class="admin-form" id="form-person" novalidate>
+            <div class="form-field">
+              <label for="pe-name">Полное имя <span class="req">*</span></label>
+              <input type="text" id="pe-name" placeholder="Иван Дмитриевич Папанин" />
+              <span class="form-error" id="pe-name-err"></span>
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label for="pe-years">Годы жизни</label>
+                <input type="text" id="pe-years" placeholder="1894—1986" />
+              </div>
+              <div class="form-field">
+                <label for="pe-role">Роль / должность <span class="req">*</span></label>
+                <input type="text" id="pe-role" placeholder="Полярник, начальник Главсевморпути" />
+                <span class="form-error" id="pe-role-err"></span>
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="pe-photo">URL фотографии (необязательно)</label>
+              <input type="url" id="pe-photo" placeholder="https://... или assets/person.jpg" />
+            </div>
+            <div class="form-field">
+              <label for="pe-text">Краткое описание <span class="req">*</span>
+                <span style="font-weight:400;color:var(--color-text-muted)">(до 3 строк в карточке)</span>
+              </label>
+              <textarea id="pe-text" rows="2" placeholder="Краткий текст для карточки"></textarea>
+              <span class="form-error" id="pe-text-err"></span>
+            </div>
+            <div class="form-field">
+              <label for="pe-bio">Полная биография</label>
+              <textarea id="pe-bio" rows="4" placeholder="Расширенный текст для модального окна"></textarea>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn--primary" type="submit" id="pe-submit">+ Добавить человека</button>
+              <button class="btn btn--ghost" type="button" id="pe-cancel" hidden>Отмена</button>
+            </div>
+          </form>
+
+          <h3 class="admin-list-title">Текущие люди</h3>
+          <ul class="admin-list" id="admin-people-list"></ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="admin-toast" id="admin-toast"></div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

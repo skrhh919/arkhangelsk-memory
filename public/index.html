@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Интерактивная карта памяти: значимые места и люди Великой Отечественной войны в Архангельске — порт ленд-лиза, северные конвои, Соловецкие юнги."
+  />
+  <title>Архангельск в годы Великой Отечественной войны — карта памяти</title>
+
+  <link
+    rel="stylesheet"
+    href="/vendor/leaflet/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin="anonymous"
+  />
+
+  <link rel="stylesheet" href="/vendor/slick/slick.css" />
+  <link rel="stylesheet" href="/vendor/slick/slick-theme.css" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <header class="site-header" id="top">
+    <div class="container site-header__inner">
+      <a class="site-header__brand" href="#top" aria-label="На главную">
+        <span class="site-header__star" aria-hidden="true">★</span>
+        <span class="site-header__title">Архангельск&nbsp;1941—1945</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Основная навигация">
+        <button
+          class="site-nav__toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-menu"
+          aria-label="Открыть меню"
+        >
+          <span></span><span></span><span></span>
+        </button>
+        <ul class="site-nav__list" id="primary-menu">
+          <li><a href="#map-section">Карта памяти</a></li>
+          <li><a href="#people">Люди войны</a></li>
+          <li><a href="#timeline">Хронология</a></li>
+          <li><a href="#sources">Источники</a></li>
+          <li>
+            <button class="site-nav__about" type="button" data-open-modal="about">
+              О проекте
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="map-section" id="map-section">
+      <div class="container">
+        <header class="section-head">
+          <h1 class="section-head__title">Карта памяти Архангельска</h1>
+          <p class="section-head__subtitle">
+            Значимые места Великой Отечественной войны отмечены на карте.
+            Нажмите на метку, чтобы увидеть фото, название и описание места.
+          </p>
+        </header>
+
+        <div
+          id="map"
+          class="map"
+          role="application"
+          aria-label="Интерактивная карта Архангельска с памятными местами"
+        ></div>
+        <p id="map-status" class="data-error" role="status" hidden></p>
+        <details id="map-places" class="map-places" hidden>
+          <summary>Памятные места списком</summary>
+          <ul id="map-places-list"></ul>
+        </details>
+      </div>
+    </section>
+
+    <section class="people" id="people">
+      <div class="container">
+        <header class="section-head">
+          <h2 class="section-head__title">Люди войны</h2>
+          <p class="section-head__subtitle">
+            Полярники, юнги, моряки конвоев, доноры и труженики порта —
+            те, чьими руками жил и работал военный Архангельск.
+          </p>
+        </header>
+
+        <div class="people__carousel" id="people-carousel"></div>
+
+        <div class="people__footer">
+          <button
+            class="btn btn--ghost-light"
+            type="button"
+            id="people-show-all"
+            aria-haspopup="dialog"
+          >
+            Показать всех людей войны
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="timeline" id="timeline">
+      <div class="container">
+        <header class="section-head">
+          <h2 class="section-head__title">Хронология 1941—1945</h2>
+          <p class="section-head__subtitle">
+            Ключевые события военных лет, связанные с Архангельском.
+          </p>
+        </header>
+
+        <ol class="timeline__list" id="timeline-list">
+          <li class="timeline__item">
+            <span class="timeline__date">22 июня 1941</span>
+            <h3 class="timeline__item-title">Начало Великой Отечественной войны</h3>
+            <p class="timeline__text">Архангельск переходит на военное положение; порт и флот — на нужды фронта.</p>
+          </li>
+          <li class="timeline__item">
+            <span class="timeline__date">31 августа 1941</span>
+            <h3 class="timeline__item-title">Конвой «Дервиш»</h3>
+            <p class="timeline__text">В Архангельск приходит первый союзный арктический конвой с грузами ленд-лиза.</p>
+          </li>
+          <li class="timeline__item">
+            <span class="timeline__date">1942</span>
+            <h3 class="timeline__item-title">Соловецкая школа юнг</h3>
+            <p class="timeline__text">Создана школа юнг ВМФ; одновременно город переживает самые голодные месяцы.</p>
+          </li>
+          <li class="timeline__item">
+            <span class="timeline__date">1942—1943</span>
+            <h3 class="timeline__item-title">Голод и тюлений промысел</h3>
+            <p class="timeline__text">Норма хлеба падает до 125 г; тюлений промысел спасает северян от голода.</p>
+          </li>
+          <li class="timeline__item">
+            <span class="timeline__date">1943—1944</span>
+            <h3 class="timeline__item-title">Порт ленд-лиза работает</h3>
+            <p class="timeline__text">Продолжается приём конвоев, разгрузка и судоремонт под угрозой атак врага.</p>
+          </li>
+          <li class="timeline__item">
+            <span class="timeline__date">9 мая 1945</span>
+            <h3 class="timeline__item-title">Победа</h3>
+            <p class="timeline__text">Окончание войны; Архангельск — один из главных портов, приближавших Победу.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="sources">
+    <div class="container site-footer__inner">
+      <div class="site-footer__col">
+        <h3>Источники</h3>
+        <ul class="site-footer__sources">
+          <li>Материалы Архангельского краеведческого музея</li>
+          <li>Документы об арктических (союзных) конвоях, 1941—1945</li>
+          <li>История Соловецкой школы юнг ВМФ (создана в 1942 г.)</li>
+          <li>Городские мемориальные таблички и официальные данные</li>
+        </ul>
+      </div>
+      <div class="site-footer__col site-footer__col--meta">
+        <p class="site-footer__brand">Карта памяти Архангельска</p>
+        <p>Курсовой проект, 2026</p>
+        <p>Авторы: <span>Поздеев Н.А. Колыгин Н.А Пирогов П.А.</span></p>
+        <p><a href="#top">Наверх ↑</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="people-all" id="people-all" aria-hidden="true">
+
+    <header class="people-all__header">
+      <div class="people-all__heading">
+        <h2 class="people-all__title">Люди войны — все участники</h2>
+        <p class="people-all__subtitle">
+          Нажмите на карточку, чтобы узнать подробнее
+        </p>
+      </div>
+      <button
+        class="people-all__close"
+        type="button"
+        id="people-all-close"
+        aria-label="Закрыть список"
+      >×</button>
+    </header>
+
+    <div class="people-all__body">
+      <div class="people-all__grid" id="people-all-grid"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modal" aria-hidden="true">
+
+    <div class="modal__overlay" data-close></div>
+
+    <div
+      class="modal__dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+      tabindex="-1"
+    >
+      <button
+        class="modal__close"
+        type="button"
+        aria-label="Закрыть окно"
+        data-close
+      >×</button>
+
+      <div class="modal__content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <template id="about-template">
+    <article class="about">
+      <p class="about__eyebrow">Город воинской славы</p>
+      <h2 id="modal-title" class="about__title">О проекте</h2>
+      <p>
+        Архангельск — первый северный порт страны, встречавший союзные конвои
+        с грузами ленд-лиза. Сюда 31&nbsp;августа 1941&nbsp;года пришёл
+        легендарный конвой «Дервиш».
+      </p>
+      <p>
+        Город пережил голодные зимы, когда норма хлеба падала до&nbsp;125&nbsp;граммов,
+        но не остановил приём грузов, судоремонт и работу для фронта. Этот сайт —
+        интерактивная карта памяти о значимых местах и людях военного Архангельска.
+      </p>
+      <p class="about__meta">
+        Курсовой проект, 2026. Авторы: <span>Поздеев Н.А.  Колыгин Н.А.  Пирогов П.А.</span>
+      </p>
+    </article>
+  </template>
+
+  <script src="/vendor/leaflet/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin="anonymous"></script>
+  <script src="/vendor/jquery.min.js"></script>
+  <script src="/vendor/slick/slick.min.js"></script>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

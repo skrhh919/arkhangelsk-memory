@@ -1,50 +1,46 @@
-/* =========================================================================
-   style.css — оформление проекта «Карта памяти Архангельска».
-
-   ВАЖНО: весь дизайн собран на CSS-переменных (дизайн-токенах) в :root.
-   Чтобы перекрасить/переразмерить сайт, правьте значения ТОЛЬКО здесь.
-   ========================================================================= */
+/* style.css — оформление проекта «Карта памяти Архангельска». */
 
 :root {
-  /* --- Цвета: фон и поверхности --- */
+  /* Цвета: фон и поверхности */
   --color-bg: #f3efe6;
   --color-surface: #fffdf8;
   --color-surface-2: #ece6d8;
   --color-border: #d8cfbd;
 
-  /* --- Цвета: бренд и акценты --- */
+  /* Цвета: бренд и акценты */
   --color-primary: #3f5d3a;
   --color-primary-dark: #2c4329;
   --color-accent: #7a2e2e;
   --color-steel: #3a5a78;
   --color-gold: #8a6d3b;
 
-  /* --- Контраст секций --- */
+  /* Контраст секций */
   --color-section-map: var(--color-bg);
-  --color-section-people: #243520;        /* тёмная секция «Люди войны» */
-  --color-section-people-header: #1c2a19; /* шапка overlay «Показать всех» */
+  --color-section-people: #243520;
+  --color-section-people-header: #1c2a19;
 
-  /* --- Цвета: текст --- */
+  /* Цвета: текст */
   --color-text: #2a2722;
   --color-text-muted: #6b6457;
   --color-text-invert: #f6f3ec;
   --color-text-invert-soft: #d8d2c4;
+  --header-btn-text: #ffffff;
 
-  /* --- Типографика --- */
+  /* Типографика */
   --font-base: 'Georgia', 'Times New Roman', serif;
   --font-head: 'Georgia', 'Times New Roman', serif;
   --font-ui: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
 
-  --fs-300: 0.875rem;   /* 14px */
-  --fs-400: 1rem;       /* 16px */
-  --fs-500: 1.125rem;   /* 18px */
-  --fs-600: 1.375rem;   /* 22px */
-  --fs-700: 1.75rem;    /* 28px */
-  --fs-800: 2.25rem;    /* 36px */
+  --fs-300: 0.875rem;
+  --fs-400: 1rem;
+  --fs-500: 1.125rem;
+  --fs-600: 1.375rem;
+  --fs-700: 1.75rem;
+  --fs-800: 2.25rem;
   --lh-base: 1.6;
   --lh-tight: 1.25;
 
-  /* --- Отступы --- */
+  /* Отступы */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -52,47 +48,42 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --space-8: 4rem;
 
-  /* --- Радиусы --- */
+  /* Радиусы */
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  /* --- Тени --- */
+  /* Тени */
   --shadow-sm: 0 1px 3px rgba(40, 35, 25, 0.12);
   --shadow-md: 0 6px 18px rgba(40, 35, 25, 0.14);
   --shadow-lg: 0 14px 36px rgba(40, 35, 25, 0.18);
 
-  /* --- Карта (встроенный виджет Яндекс-Конструктора) --- */
-  --map-embed-h: 720px;           /* высота встроенной карты (как в URL виджета) */
+  /* Карточки людей (фиксированный размер — 3 зоны) */
 
-  /* --- Карточки людей (фиксированный размер — 3 зоны) --- */
-  --person-card-photo-h:  140px;  /* зона 1: высота фото */
-  --person-card-header-h:  80px;  /* зона 2: ФИО (2 строки) + роль (1 строка) */
-  --person-card-h:        340px;  /* ИТОГО: photo(140) + header(80) + body(120) */
+  --person-card-header-h:  80px;
+  --person-card-body-h:   104px;
 
-  /* --- Модальное окно --- */
+  /* Модальное окно */
   --modal-max-w: 720px;
+  --modal-photo-size: 340px;
   --modal-radius: var(--radius-lg);
   --color-overlay: rgba(20, 26, 18, 0.62);
   --modal-transition: 240ms ease;
 
-  /* --- Прочее --- */
+  /* Прочее */
   --container-max: 1180px;
   --transition: 220ms ease;
   --header-h: 64px;
 
-  /* --- z-index слои --- */
+  /* z-index слои */
   --z-header: 50;
-  --z-people-all: 80;  /* overlay «Все люди» — поверх страницы, но под модалкой */
-  --z-modal: 100;      /* модалка — самый верхний слой */
+  --z-people-all: 80;
+  --z-modal: 100;
 }
 
-/* =========================================================================
-   БАЗОВЫЙ СБРОС И ТИПОГРАФИКА
-   ========================================================================= */
+/* БАЗОВЫЙ СБРОС И ТИПОГРАФИКА */
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -112,7 +103,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Блокировка прокрутки страницы при открытых overlay / модалке */
 body.no-scroll { overflow: hidden; }
 
 h1, h2, h3 { font-family: var(--font-head); line-height: var(--lh-tight); }
@@ -122,7 +112,6 @@ img { max-width: 100%; display: block; }
 a { color: var(--color-accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-/* Видимый фокус для доступности (клавиатурная навигация) */
 :focus-visible {
   outline: 3px solid var(--color-steel);
   outline-offset: 2px;
@@ -136,9 +125,7 @@ a:hover { text-decoration: underline; }
   padding-inline: var(--space-5);
 }
 
-/* =========================================================================
-   КНОПКИ
-   ========================================================================= */
+/* КНОПКИ */
 .btn {
   display: inline-block;
   font-family: var(--font-ui);
@@ -154,7 +141,7 @@ a:hover { text-decoration: underline; }
 .btn--primary { background: var(--color-primary); color: var(--color-text-invert); border-color: var(--color-primary); }
 .btn--primary:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); }
 .btn--ghost-light {
-  /* Кнопка на тёмном фоне секции «Люди войны» */
+
   background: transparent;
   color: var(--color-text-invert);
   border-color: rgba(246, 243, 236, 0.5);
@@ -164,9 +151,7 @@ a:hover { text-decoration: underline; }
   border-color: var(--color-text-invert);
 }
 
-/* =========================================================================
-   ШАПКА И НАВИГАЦИЯ
-   ========================================================================= */
+/* ШАПКА И НАВИГАЦИЯ */
 .site-header {
   position: sticky;
   top: 0;
@@ -213,7 +198,7 @@ a:hover { text-decoration: underline; }
 .site-nav__about {
   font-family: var(--font-ui);
   font-size: var(--fs-400);
-  color: var(--color-primary-dark);
+  color: var(--header-btn-text);
   background: var(--color-gold);
   border: 0;
   border-radius: var(--radius-pill);
@@ -223,7 +208,6 @@ a:hover { text-decoration: underline; }
 }
 .site-nav__about:hover { background: #a07f44; transform: translateY(-1px); }
 
-/* Бургер-кнопка — скрыта на десктопе */
 .site-nav__toggle {
   display: none;
   flex-direction: column;
@@ -243,9 +227,7 @@ a:hover { text-decoration: underline; }
   transition: transform var(--transition), opacity var(--transition);
 }
 
-/* =========================================================================
-   ЗАГОЛОВКИ СЕКЦИЙ
-   ========================================================================= */
+/* ЗАГОЛОВКИ СЕКЦИЙ */
 .section-head {
   max-width: 760px;
   margin: 0 auto var(--space-5);
@@ -271,42 +253,73 @@ a:hover { text-decoration: underline; }
 }
 .section-head__subtitle { color: var(--color-text-muted); margin: 0; }
 
-/* =========================================================================
-   СЕКЦИЯ «КАРТА ПАМЯТИ» — встроенный виджет Яндекс-Конструктора
-   Секция обычной высоты (паддинги), виджет на всю ширину контейнера.
-   ========================================================================= */
+.data-error {
+  margin: var(--space-4) auto 0;
+  max-width: 640px;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: var(--fs-300);
+  color: var(--color-accent);
+  background: #fdf5f5;
+  border: 1px solid #e8c0c0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Карта Leaflet */
 .map-section {
   background: var(--color-section-map);
-  padding-block: var(--space-7);
+  height: calc(100vh - var(--header-h));
+  height: calc(100dvh - var(--header-h));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.map-section > .container {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-4);
+}
+.map-section .section-head {
+  flex: 0 0 auto;
+  margin-bottom: var(--space-3);
 }
 .map-section .section-head__title { font-size: var(--fs-800); }
 
-/* -------------------------------------------------------------------------
-   Контейнер встроенной карты.
-   Виджет Конструктора асинхронно вставляет сюда <iframe> с инлайновыми
-   width/height (из URL). CSS ниже растягивает iframe на всю ширину
-   контейнера; высота берётся из переменной --map-embed-h.
-   ------------------------------------------------------------------------- */
-.map-embed {
+.map {
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
-  height: var(--map-embed-h);
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
   background: var(--color-surface-2);
-}
-/* Растягиваем сгенерированный Яндексом iframe до ширины контейнера */
-.map-embed iframe {
-  width: 100% !important;
-  height: var(--map-embed-h) !important;
-  border: 0;
-  display: block;
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
 }
 
-/* =========================================================================
-   МОДАЛЬНОЕ ОКНО (универсальное: место + «О проекте» + человек)
-   ========================================================================= */
+.map[hidden] { display: none; }
+.map-places { max-height: 40%; overflow-y: auto; margin-block-start: var(--space-2); }
+.map-places summary { cursor: pointer; }
+.map-places button { color: var(--color-primary-dark); text-decoration: underline; }
+
+.leaflet-tooltip {
+  background: var(--color-primary-dark);
+  color: var(--color-text-invert);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: var(--fs-300);
+  box-shadow: var(--shadow-sm);
+  padding: 4px 8px;
+}
+.leaflet-tooltip-top::before { border-top-color: var(--color-primary-dark); }
+
+/* Модальное окно */
 .modal {
   position: fixed;
   inset: 0;
@@ -360,7 +373,7 @@ a:hover { text-decoration: underline; }
 }
 .modal__close:hover { background: var(--color-accent); transform: rotate(90deg); }
 
-/* --- Содержимое «О проекте» в модалке --- */
+/* Содержимое «О проекте» в модалке */
 .about { padding: var(--space-6) var(--space-6) var(--space-7); }
 .about__eyebrow {
   font-family: var(--font-ui);
@@ -377,15 +390,19 @@ a:hover { text-decoration: underline; }
 }
 .about__meta { font-size: var(--fs-300); color: var(--color-text-muted); margin-top: var(--space-5); }
 
-/* --- Детальная карточка человека в модалке --- */
-.person-modal__photo {
+/* Детальная карточка человека в модалке */
+.person-modal__photo,
+.place-modal__photo {
+  display: block;
   width: 100%;
-  height: 280px;
+  max-width: var(--modal-photo-size);
+  aspect-ratio: 1 / 1;
   object-fit: cover;
-  object-position: top center;
+  margin: var(--space-6) auto 0;
+  border-radius: var(--radius-md);
   background: var(--color-surface-2);
-  border-radius: var(--modal-radius) var(--modal-radius) 0 0;
 }
+.person-modal__photo { object-position: top center; }
 .person-modal__body {
   padding: var(--space-5) var(--space-6) var(--space-6);
 }
@@ -401,56 +418,51 @@ a:hover { text-decoration: underline; }
   margin: 0 0 var(--space-4);
 }
 .person-modal__meta strong { color: var(--color-accent); }
-.person-modal__bio { margin: 0; line-height: var(--lh-base); }
+.person-modal__bio,
+.place-modal__desc { margin: 0; line-height: var(--lh-base); }
 
-/* =========================================================================
-   ╔══════════════════════════════════════════════════════╗
-   ║   СЕКЦИЯ «ЛЮДИ ВОЙНЫ» — РОВНО ОДИН ЭКРАН (100vh)    ║
-   ╚══════════════════════════════════════════════════════╝
-   Контент центрирован по вертикали; overflow: hidden — ничего не вылезает.
-   ========================================================================= */
+/* Карточка места */
+.place-modal__body { padding: var(--space-4) var(--space-6) var(--space-6); }
+.place-modal__title {
+  font-size: var(--fs-700);
+  color: var(--color-primary-dark);
+  margin: 0 0 var(--space-3);
+  line-height: var(--lh-tight);
+}
+.place-modal__year { font-size: var(--fs-400); color: var(--color-accent); font-weight: 400; }
+
+/* Карусель людей */
 .people {
   background: var(--color-section-people);
   color: var(--color-text-invert);
   height: calc(100vh - var(--header-h));
   height: calc(100dvh - var(--header-h));
   display: flex;
-  align-items: center;    /* вертикальное центрирование содержимого */
+  align-items: center;
   overflow: hidden;
   padding-block: var(--space-5);
 }
 
-/* На тёмном фоне — светлый заголовок, золотая черта */
 .people .section-head__title { color: var(--color-text-invert); }
 .people .section-head__title::after { background: var(--color-gold); }
 .people .section-head__subtitle { color: var(--color-text-invert-soft); }
 
-.people > .container { width: 100%; }  /* контейнер на всю ширину */
+.people > .container { width: 100%; }
 
-/* Слайдер-карусель: небольшие боковые отступы для стрелок Slick */
 .people__carousel { margin-inline: var(--space-6); }
 
-/* Блок с кнопкой «Показать всех» — под карусель */
+.people__carousel .slick-track { display: flex; }
+.people__carousel .slick-slide { height: auto; }
+
 .people__footer {
   text-align: center;
   margin-top: var(--space-5);
 }
 
-/* =========================================================================
-   КАРТОЧКИ ЛЮДЕЙ — ФИКСИРОВАННЫЙ РАЗМЕР (--person-card-h)
-   Содержимое: декоративная полоса + ФИО + роль + годы + 3-line-clamp текст.
-   Высота всегда одинакова благодаря:
-     1) height: var(--person-card-h) на карточке;
-     2) -webkit-line-clamp: 3 на описании.
-   ========================================================================= */
-.person-slide { padding: var(--space-2) var(--space-3); }
+/* Слайды карусели */
+.person-slide { padding: var(--space-2) var(--space-3); height: auto; }
 
-/* =======================================================================
-   КАРТОЧКА ЧЕЛОВЕКА — три зоны фиксированной высоты
-   Карточка — <button> для клавиатурной доступности.
-   height: var(--person-card-h) строго одинакова у всех карточек.
-   overflow: hidden гарантирует, что контент не выходит за пределы.
-   ======================================================================= */
+/* Карточка человека */
 .person-card {
   width: 100%;
   text-align: left;
@@ -461,11 +473,11 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   overflow: hidden;
-  height: var(--person-card-h);    /* ФИКСИРОВАННАЯ высота — у всех одинакова */
+
   display: flex;
   flex-direction: column;
   cursor: pointer;
-  padding: 0;                      /* сброс дефолтного button-padding */
+  padding: 0;
   transition: transform var(--transition), box-shadow var(--transition);
 }
 .person-card:hover {
@@ -473,29 +485,21 @@ a:hover { text-decoration: underline; }
   box-shadow: var(--shadow-lg);
 }
 
-/* -----------------------------------------------------------------------
-   ЗОНА 1: Фото с фиксированной высотой и object-fit: cover.
-   При отсутствии файла onerror подставляет SVG-плейсхолдер (JS).
-   ----------------------------------------------------------------------- */
 .person-card__photo-wrap {
-  flex: 0 0 var(--person-card-photo-h);
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   background: var(--color-surface-2);
 }
 .person-card__photo {
   width: 100%;
-  height: var(--person-card-photo-h);
+  height: 100%;
   object-fit: cover;
-  object-position: top center;  /* портрет — голова сверху */
+  object-position: top center;
   display: block;
 }
 
-/* -----------------------------------------------------------------------
-   ЗОНА 2: ФИО + роль. Фиксированная высота --person-card-header-h.
-   ФИО — максимум 2 строки (-webkit-line-clamp: 2).
-   Роль — максимум 1 строка (-webkit-line-clamp: 1).
-   Благодаря фиксированной высоте блок одинаков независимо от длины имени.
-   ----------------------------------------------------------------------- */
 .person-card__header {
   flex: 0 0 var(--person-card-header-h);
   overflow: hidden;
@@ -504,8 +508,8 @@ a:hover { text-decoration: underline; }
   flex-direction: column;
   justify-content: center;
   gap: 3px;
-  border-top: 2px solid var(--color-accent);    /* акцентная линия */
-  border-bottom: 1px solid var(--color-border); /* разделитель */
+  border-top: 2px solid var(--color-accent);
+  border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 .person-card__name {
@@ -515,7 +519,7 @@ a:hover { text-decoration: underline; }
   color: var(--color-primary-dark);
   margin: 0;
   line-height: var(--lh-tight);
-  /* Максимум 2 строки имени */
+
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -526,20 +530,16 @@ a:hover { text-decoration: underline; }
   font-size: var(--fs-300);
   color: var(--color-accent);
   margin: 0;
-  /* Максимум 1 строка должности */
+
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* -----------------------------------------------------------------------
-   ЗОНА 3: Годы + краткое описание. Занимает оставшееся место.
-   Описание — ровно 3 строки (-webkit-line-clamp: 3).
-   ----------------------------------------------------------------------- */
 .person-card__body {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 var(--person-card-body-h);
+  height: var(--person-card-body-h);
   overflow: hidden;
   padding: var(--space-2) var(--space-3) var(--space-2);
   display: flex;
@@ -554,7 +554,7 @@ a:hover { text-decoration: underline; }
   margin: 0;
   flex: 0 0 auto;
 }
-/* Ровно 3 строки текста, остальное — многоточием */
+
 .person-card__text {
   font-size: var(--fs-300);
   color: var(--color-text);
@@ -569,11 +569,7 @@ a:hover { text-decoration: underline; }
   min-height: 0;
 }
 
-/* =========================================================================
-   OVERLAY «ВСЕ ЛЮДИ ВОЙНЫ» (#people-all)
-   Полноэкранный фиксированный слой поверх страницы, но под основной модалкой.
-   Содержит прокручиваемую сетку всех карточек людей.
-   ========================================================================= */
+/* OVERLAY «ВСЕ ЛЮДИ ВОЙНЫ» (#people-all) */
 .people-all {
   position: fixed;
   inset: 0;
@@ -588,7 +584,6 @@ a:hover { text-decoration: underline; }
 }
 .people-all.is-open { opacity: 1; visibility: visible; }
 
-/* Прилипающая шапка overlay */
 .people-all__header {
   position: sticky;
   top: 0;
@@ -633,34 +628,49 @@ a:hover { text-decoration: underline; }
   transform: rotate(90deg);
 }
 
-/* Прокручиваемая область с сеткой карточек */
 .people-all__body {
   flex: 1 1 auto;
   overflow-y: auto;
   padding: var(--space-5);
 }
-/* Сетка — auto-fill, карточки той же ширины (~240px), минимум 1 в ряд */
+
 .people-all__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--space-4);
   max-width: var(--container-max);
   margin-inline: auto;
+  align-items: start;
 }
 
-/* =========================================================================
-   ХРОНОЛОГИЯ — ТАЙМЛАЙН
-   ========================================================================= */
+/* Хронология */
 .timeline {
   background: var(--color-bg);
-  padding-block: var(--space-7);
+  height: calc(100vh - var(--header-h));
+  height: calc(100dvh - var(--header-h));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
+.timeline > .container {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-6);
+}
+.timeline .section-head { flex: 0 0 auto; }
 .timeline__list {
   list-style: none;
   margin: 0 auto;
-  padding: 0;
+  padding: 0 var(--space-2) 0 0;
   max-width: 820px;
+  width: 100%;
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .timeline__list::before {
   content: '';
@@ -687,9 +697,7 @@ a:hover { text-decoration: underline; }
 .timeline__item-title { font-size: var(--fs-500); margin: var(--space-1) 0; color: var(--color-primary-dark); }
 .timeline__text { margin: 0; color: var(--color-text-muted); }
 
-/* =========================================================================
-   ПОДВАЛ
-   ========================================================================= */
+/* ПОДВАЛ */
 .site-footer {
   background: var(--color-primary-dark);
   color: var(--color-text-invert);
@@ -710,37 +718,26 @@ a:hover { text-decoration: underline; }
 .site-footer__brand { font-family: var(--font-head); font-size: var(--fs-500); }
 .site-footer a { color: var(--color-gold); }
 
-/* Slick: стрелки и точки (палитра по умолчанию) */
 .slick-prev::before, .slick-next::before {
   color: var(--color-primary-dark);
   font-size: 26px;
 }
 .slick-dots li button::before { color: var(--color-primary); }
 .slick-dots li.slick-active button::before { color: var(--color-accent); }
-/* Точки карусели на тёмном фоне секции «Люди» */
+
 .people .slick-dots li button::before { color: var(--color-text-invert-soft); }
 .people .slick-dots li.slick-active button::before { color: var(--color-gold); }
 
-/* =========================================================================
-   АДАПТИВНОСТЬ
-   ========================================================================= */
+/* АДАПТИВНОСТЬ */
 
-/* Планшеты: чуть уменьшаем высоту встроенной карты */
-@media (max-width: 1024px) {
-  :root { --map-embed-h: 600px; }
-}
-
-/* Мобильные: одна колонка, бургер-меню */
 @media (max-width: 720px) {
   :root {
     --fs-800: 1.75rem;
     --fs-700: 1.375rem;
-    --person-card-photo-h: 110px;
     --person-card-header-h: 72px;
-    --person-card-h: 290px;  /* photo(110) + header(72) + body(108) */
+    --person-card-body-h: 96px;
   }
 
-  /* Бургер-меню */
   .site-nav__toggle { display: flex; }
   .site-nav__list {
     position: absolute;
@@ -760,10 +757,6 @@ a:hover { text-decoration: underline; }
   .site-nav__list a { display: block; padding-block: var(--space-3); }
   .site-nav__about { width: 100%; margin-block: var(--space-3); }
 
-  /* Карта памяти: на мобильных уменьшаем высоту встроенного виджета */
-  :root { --map-embed-h: 460px; }
-
-  /* Люди: на мобильных убираем фиксированную высоту, но оставляем тёмный фон */
   .people {
     height: auto;
     min-height: 100dvh;
@@ -772,13 +765,11 @@ a:hover { text-decoration: underline; }
   }
   .people__carousel { margin-inline: var(--space-4); }
 
-  /* Карточки людей в сетке «Показать всех» — по 2 в ряд */
   .people-all__grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 
   .site-footer__col--meta { text-align: left; }
 }
 
-/* Уважаем системную настройку «уменьшить движение» */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }

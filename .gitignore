@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+secrets/
+var/
+*.db
+*.db-*
+*.sqlite*
+*.dump
+*.log
+*.pem
+*.key
+.DS_Store
+~$*
