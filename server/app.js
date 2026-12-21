@@ -7,13 +7,12 @@ const { openDatabase } = require('./db');
 function loadConfig(env = process.env) {
   const port = Number(env.PORT || 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Укажите допустимый PORT.');
+  const host = env.HOST || '0.0.0.0';
+  const trustProxy = env.TRUST_PROXY === '1' || env.TRUST_PROXY === 'true';
   const origin = env.PUBLIC_ORIGIN || `http://localhost:${port}`;
   const url = new URL(origin);
   if (!['http:', 'https:'].includes(url.protocol) || origin !== url.origin) {
     throw new Error('PUBLIC_ORIGIN должен содержать только схему, домен и при необходимости порт.');
-  }
-  if (env.DATABASE_URL || env.DATABASE_URL_FILE) {
-    throw new Error('Локальная версия использует SQLite. Укажите SQLITE_PATH вместо DATABASE_URL.');
   }
 
   function setting(name) {
@@ -25,17 +24,29 @@ function loadConfig(env = process.env) {
     return value;
   }
 
+  let databaseUrl = setting('DATABASE_URL');
+  if (!databaseUrl && env.DB_HOST) {
+    const dbUser = encodeURIComponent(setting('DB_USER') || 'memory_app');
+    const dbPass = encodeURIComponent(setting('DB_PASSWORD') || '');
+    const dbPort = env.DB_PORT || '5432';
+    const dbName = encodeURIComponent(env.DB_NAME || 'memory');
+    databaseUrl = `postgres://${dbUser}:${dbPass}@${env.DB_HOST}:${dbPort}/${dbName}`;
+  }
+  if (!databaseUrl) throw new Error('Укажите DATABASE_URL, DATABASE_URL_FILE или DB_HOST.');
   const username = setting('ADMIN_USERNAME');
   const passwordHash = setting('ADMIN_PASSWORD_HASH');
   const secure = url.protocol === 'https:';
-  if (env.NODE_ENV === 'production' && (!secure || !username || !passwordHash)) {
-    throw new Error('Для публикации настройте HTTPS, ADMIN_USERNAME и ADMIN_PASSWORD_HASH.');
+  if (env.NODE_ENV === 'production' && (!username || !passwordHash)) {
+    throw new Error('Для публикации настройте ADMIN_USERNAME и ADMIN_PASSWORD_HASH.');
+  }
+  if (env.NODE_ENV === 'production' && !secure) {
+    console.warn('Внимание: приложение запущено в production по HTTP. Для админки используйте SSH-туннель или HTTPS.');
   }
   if (Boolean(username) !== Boolean(passwordHash) || (username && !username.trim())
       || (passwordHash && !/^(?:s2:)?[a-f0-9]{32}:[a-f0-9]{128}$/.test(passwordHash))) {
     throw new Error('Настройте ADMIN_USERNAME и корректный ADMIN_PASSWORD_HASH.');
   }
-  return { port, origin, secure, username, passwordHash, filename: env.SQLITE_PATH || undefined };
+  return { port, host, origin, secure, trustProxy, username, passwordHash, databaseUrl };
 }
 
 function validRecord(body, collection) {
@@ -57,6 +68,8 @@ function createApp(db, config) {
   const app = express();
   const auth = configureAuth(config);
   const json = express.json({ limit: '100kb' });
+  const handle = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+  if (config.trustProxy) app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
@@ -70,25 +83,25 @@ function createApp(db, config) {
     res.set('Cache-Control', 'no-store');
     next();
   });
-  api.get('/health', (req, res) => {
-    db.ping();
+  api.get('/health', handle(async (req, res) => {
+    await db.ping();
     res.json({ status: 'ok' });
-  });
+  }));
   api.get('/auth/session', (req, res) => res.json({ authenticated: auth.authenticated(req) }));
-  api.post('/auth/login', auth.sameOrigin, json, (req, res, next) => auth.login(req, res).catch(next));
+  api.post('/auth/login', auth.sameOrigin, json, handle((req, res) => auth.login(req, res)));
   api.post('/auth/logout', auth.sameOrigin, auth.logout);
 
   for (const key of ['places', 'people']) {
     const route = '/' + key;
-    api.get(route, (req, res) => res.json(db[key].list()));
-    api.post(route, auth.sameOrigin, auth.requireAdmin, json, (req, res) => {
+    api.get(route, handle(async (req, res) => res.json(await db[key].list())));
+    api.post(route, auth.sameOrigin, auth.requireAdmin, json, handle(async (req, res) => {
       if (!validRecord(req.body, key)) return res.status(400).json({ error: 'Проверьте поля записи.' });
-      res.status(201).json(db[key].save(req.body));
-    });
-    api.delete(route + '/:id', auth.sameOrigin, auth.requireAdmin, (req, res) => {
-      db[key].remove(req.params.id);
+      res.status(201).json(await db[key].save(req.body));
+    }));
+    api.delete(route + '/:id', auth.sameOrigin, auth.requireAdmin, handle(async (req, res) => {
+      await db[key].remove(req.params.id);
       res.status(204).end();
-    });
+    }));
   }
   api.use((req, res) => res.status(404).json({ error: 'Маршрут не найден.' }));
 
@@ -111,23 +124,23 @@ function createApp(db, config) {
 }
 
 if (require.main === module) {
-  try {
+  (async () => {
     const config = loadConfig();
-    const db = openDatabase(config);
-    const server = createApp(db, config).listen(config.port, '127.0.0.1', () => {
+    const db = await openDatabase(config);
+    const server = createApp(db, config).listen(config.port, config.host, () => {
       console.log('Сайт доступен по адресу', config.origin);
     });
-    server.once('close', db.close);
+    server.once('close', () => { db.close().catch(console.error); });
     server.once('error', error => {
-      db.close();
+      db.close().catch(console.error);
       console.error('Ошибка HTTP-сервера', error.code);
       process.exitCode = 1;
     });
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close());
-  } catch (error) {
+  })().catch(error => {
     console.error('Ошибка запуска.', error.message);
     process.exitCode = 1;
-  }
+  });
 }
 
 module.exports = { createApp, loadConfig };

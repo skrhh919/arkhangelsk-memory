@@ -1,6 +1,6 @@
-const { mkdtemp, readFile, rename, rm, writeFile } = require('node:fs/promises');
+const { mkdir, mkdtemp, readFile, rename, rm, writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
-const { stdin, stdout } = require('node:process');
+const { argv, stdin, stdout } = require('node:process');
 const { createInterface } = require('node:readline/promises');
 const { Writable } = require('node:stream');
 const { parseEnv } = require('node:util');
@@ -8,7 +8,14 @@ const { hashPassword } = require('./auth');
 
 const root = join(__dirname, '..');
 const envPath = join(root, '.env');
+const secretsDir = join(root, 'secrets');
 const adminLine = /^[ \t]*(?:export[ \t]+)?ADMIN_(?:USERNAME|PASSWORD_HASH)[ \t]*=/;
+
+async function updateSecrets(username, passwordHash) {
+  await mkdir(secretsDir, { recursive: true, mode: 0o700 });
+  await writeFile(join(secretsDir, 'admin_username'), username + '\n', { mode: 0o600 });
+  await writeFile(join(secretsDir, 'admin_hash'), passwordHash + '\n', { mode: 0o600 });
+}
 
 async function updateEnv(username, passwordHash) {
   const contents = await readFile(envPath, 'utf8').catch(error => {
@@ -57,8 +64,14 @@ async function setup() {
     const repeated = await input.question('', options);
     if (password !== repeated) throw new Error('Пароли не совпадают.');
     if (password.length < 12 || password.length > 1024) throw new Error('Пароль должен содержать от 12 до 1024 символов.');
-    await updateEnv(username, await hashPassword(password));
-    stdout.write('\nАдминистратор настроен. Перезапустите npm start.\n');
+    const useSecrets = argv.includes('--secrets');
+    if (useSecrets) {
+      await updateSecrets(username, await hashPassword(password));
+      stdout.write('\nСекреты сохранены в secrets/admin_username и secrets/admin_hash.\n');
+    } else {
+      await updateEnv(username, await hashPassword(password));
+      stdout.write('\nАдминистратор настроен. Перезапустите npm start.\n');
+    }
   } finally {
     input.close();
   }

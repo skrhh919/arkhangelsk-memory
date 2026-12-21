@@ -1,0 +1,47 @@
+name: Test and Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test
+
+  deploy:
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - name: Pull latest main on VM
+        run: git -C /opt/arkhangelsk-memory pull --ff-only origin main
+
+      - name: Rebuild and restart Docker Compose
+        run: docker compose -f /opt/arkhangelsk-memory/compose.yaml up -d --build --remove-orphans
+
+      - name: Wait for healthy app
+        run: |
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then
+              echo "App is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Healthcheck failed"
+          exit 1
